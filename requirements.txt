@@ -2,3 +2,7 @@ pydantic>=2,<3
 python-dotenv>=1,<2
 groq
 pytest
+pymupdf
+pymupdf4llm
+rapidocr
+onnxruntime
