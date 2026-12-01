@@ -19,6 +19,15 @@ class Config:
 
     DATA_DIR = BASE_DIR / "data"
 
+    EMBEDDING_MODEL = os.getenv(
+        "EMBEDDING_MODEL",
+        "BAAI/bge-small-en-v1.5"
+    )
+    VECTOR_STORE_DIR = DATA_DIR / "vector_store"
+    HF_CACHE_DIR = Path(
+        os.getenv("HF_HOME", str(DATA_DIR / "cache" / "huggingface"))
+    )
+
     @classmethod
     def validate(cls):
         if not cls.GROQ_API_KEY:

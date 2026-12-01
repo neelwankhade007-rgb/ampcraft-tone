@@ -33,6 +33,7 @@ data/cache/
 data/raw/
 data/documents/manual.pdf
 data/documents/
+data/vector_store/
 
 # Logs
 *.log
