@@ -24,6 +24,7 @@ class Config:
         "BAAI/bge-small-en-v1.5"
     )
     VECTOR_STORE_DIR = DATA_DIR / "vector_store"
+    KEYWORD_STORE_PATH = DATA_DIR / "keyword_store.db"
     HF_CACHE_DIR = Path(
         os.getenv("HF_HOME", str(DATA_DIR / "cache" / "huggingface"))
     )

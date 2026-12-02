@@ -34,9 +34,12 @@ data/raw/
 data/documents/manual.pdf
 data/documents/
 data/vector_store/
+data/*.db
 
 # Logs
 *.log
 
 # Misc
 repo_snapshot.txt
+REPORT.md
+UPDATES.md
