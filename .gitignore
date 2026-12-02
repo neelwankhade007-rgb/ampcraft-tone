@@ -42,4 +42,5 @@ data/*.db
 # Misc
 repo_snapshot.txt
 REPORT.md
+CONTEXT.md
 UPDATES.md

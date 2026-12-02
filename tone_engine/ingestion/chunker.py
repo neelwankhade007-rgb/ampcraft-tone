@@ -186,6 +186,7 @@ def chunk_document(
         "source_uri": document.source_uri,
         "domain": document.domain.value,
         "source_type": document.source_type.value,
+        "document_format": document.document_format.value,
     })
 
     source_key = (document.source_uri or document.title).strip().replace("\\", "/")

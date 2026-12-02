@@ -15,6 +15,7 @@ _METADATA_KEYS = (
     "source_uri",
     "domain",
     "source_type",
+    "document_format",
     "content_type",
     "table_id",
 )

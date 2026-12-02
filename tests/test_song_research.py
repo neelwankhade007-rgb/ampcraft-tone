@@ -1,0 +1,167 @@
+import json
+import math
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from tone_engine.extraction import EvidenceExtractor
+from tone_engine.ingestion.query_planner import build_song_queries
+from tone_engine.ingestion.web_search import WebSearchResult
+from tone_engine.pipeline import ResearchPipeline, WebIngestionTrace
+from tone_engine.retrieval import HybridRetriever, KeywordStore, VectorStore
+from tone_engine.schemas.document import ResearchDocument
+from tone_engine.schemas.enums import DocumentFormat, KnowledgeDomain, SourceType
+
+
+class _FakeEmbedder:
+    @staticmethod
+    def _encode_one(text: str) -> list[float]:
+        lowered = text.lower()
+        vec = [
+            1.0 if ("hotel" in lowered or "california" in lowered or "eagles" in lowered) else 0.1,
+            1.0 if ("amp" in lowered or "guitar" in lowered) else 0.1,
+            1.0 if "tonelib" in lowered else 0.1,
+            1.0 if "stomp" in lowered else 0.1,
+        ]
+        norm = math.sqrt(sum(x * x for x in vec))
+        return [x / norm for x in vec]
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return [self._encode_one(t) for t in texts]
+
+    def embed_query(self, query: str) -> list[float]:
+        return self._encode_one(query)
+
+
+class _FakeGroqClient:
+    def __init__(self, handler):
+        self._handler = handler
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, **kwargs):
+        content = self._handler(kwargs)
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+        )
+
+
+def test_build_song_queries_variants():
+    assert build_song_queries("  Hotel   California ", " Eagles ", " ToneLib   GFX ") == [
+        "Eagles Hotel California guitar rig rundown original amp gear",
+        "Eagles Hotel California guitar tone amp settings",
+        "Eagles Hotel California ToneLib GFX preset settings",
+    ]
+
+    assert build_song_queries("Faint", artist="", target_gear="") == [
+        "Faint guitar rig rundown original amp gear",
+        "Faint guitar tone amp settings",
+    ]
+
+    with pytest.raises(ValueError, match="Song name must not be empty"):
+        build_song_queries("   ")
+
+
+def test_song_mode_scopes_retrieval_to_web_pages_and_records_trace(tmp_path: Path):
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    def groq_handler(kwargs):
+        user_msg = kwargs["messages"][-1]["content"]
+        chunk_id = ""
+        for line in user_msg.splitlines():
+            if line.startswith("chunk_id: "):
+                chunk_id = line.split("chunk_id: ", 1)[1].strip()
+                break
+        return json.dumps(
+            {
+                "established": True,
+                "summary": "Eagles Hotel California uses a Tweed Deluxe / Fender amp.",
+                "claims": [
+                    {
+                        "subject": "Hotel California",
+                        "attribute": "amp",
+                        "value": "Fender Tweed Deluxe",
+                        "chunk_id": chunk_id,
+                        "evidence_text": "Hotel California guitar rig uses a Fender Tweed Deluxe amp.",
+                    }
+                ],
+            }
+        )
+
+    def fake_search(query: str, max_results: int = 5):
+        return [
+            WebSearchResult(
+                title="Skipped Thin Page",
+                url="https://example.com/skipped",
+                snippet="thin",
+                domain="example.com",
+            ),
+            WebSearchResult(
+                title="Hotel California Rig Breakdown",
+                url="https://example.com/hotel-california",
+                snippet="Eagles rig",
+                domain="example.com",
+            ),
+        ]
+
+    def fake_load(results, max_docs: int = 3):
+        return [
+            ResearchDocument(
+                title="Hotel California Rig Breakdown",
+                content="Eagles Hotel California guitar rig uses a Fender Tweed Deluxe amp and ToneLib GFX preset.",
+                source_uri="https://example.com/hotel-california",
+                domain=KnowledgeDomain.SONG,
+                source_type=SourceType.RIG_RUNDOWN,
+                document_format=DocumentFormat.WEB_PAGE,
+            )
+        ]
+
+    pipeline = ResearchPipeline(
+        retriever=retriever,
+        extractor=EvidenceExtractor(groq_client=_FakeGroqClient(groq_handler)),
+        search_fn=fake_search,
+        load_fn=fake_load,
+    )
+
+    # Index a local PDF manual chunk that also mentions "Hotel California guitar amp settings"
+    local_manual = ResearchDocument(
+        title="HX Stomp Manual",
+        content="Hotel California guitar amp settings example in local HX Stomp manual.",
+        source_uri="data/documents/manual.pdf",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.PDF,
+    )
+    pipeline.ingest_document(local_manual)
+
+    result = pipeline.research_with_trace(
+        song="Hotel California",
+        artist="Eagles",
+        target_gear="ToneLib GFX",
+        mode="song",
+        use_web=True,
+        max_web_docs=3,
+        top_k=6,
+    )
+
+    chunks = result["chunks"]
+    assert len(chunks) == 1
+    assert chunks[0].chunk.metadata.get("document_format") == "web_page"
+    assert chunks[0].chunk.metadata.get("source_uri") == "https://example.com/hotel-california"
+
+    trace = result["trace"]
+    assert isinstance(trace, WebIngestionTrace)
+    assert len(trace.queries_run) == 3
+    assert trace.urls_found == [
+        "https://example.com/skipped",
+        "https://example.com/hotel-california",
+    ]
+    assert trace.urls_loaded == ["https://example.com/hotel-california"]
+    assert trace.urls_skipped == [
+        {"url": "https://example.com/skipped", "reason": "fetch_failed_or_thin_content"}
+    ]
+    assert trace.chunks_ingested == 1
+    assert result["extraction"].established is True
