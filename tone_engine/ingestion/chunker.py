@@ -1,3 +1,4 @@
+import hashlib
 import re
 
 from tone_engine.schemas.document import (
@@ -11,6 +12,16 @@ from .table_parser import (
     split_table,
 )
 from .quality_validator import validate_table
+
+
+def make_deterministic_chunk_id(
+    source_key: str,
+    page_number: int | None,
+    table_id: str | None,
+    chunk_index: int,
+) -> str:
+    canonical = f"{source_key}|{page_number}|{table_id or ''}|{chunk_index}"
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
 
 
 def split_text(
@@ -177,6 +188,8 @@ def chunk_document(
         "source_type": document.source_type.value,
     })
 
+    source_key = (document.source_uri or document.title).strip().replace("\\", "/")
+
     pages = document.metadata.get("pages")
 
     if not pages:
@@ -226,10 +239,19 @@ def chunk_document(
                         })
                         break
 
+            chunk_index = len(chunks)
+            chunk_id = make_deterministic_chunk_id(
+                source_key=source_key,
+                page_number=page["page_number"],
+                table_id=chunk_metadata.get("table_id"),
+                chunk_index=chunk_index,
+            )
+
             chunk = DocumentChunk(
+                chunk_id=chunk_id,
                 document_id=document.document_id,
                 text=item["text"],
-                chunk_index=len(chunks),
+                chunk_index=chunk_index,
                 page_number=page["page_number"],
                 section_title=item["section_title"],
                 metadata=chunk_metadata,

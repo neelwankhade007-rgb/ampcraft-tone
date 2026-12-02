@@ -342,3 +342,136 @@ def test_partial_consensus_safeguard_preserves_text_and_flags_review(
         f"Expected unrecovered-region message in quality_issues, "
         f"got: {page['quality_issues']}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Deterministic chunk_id tests
+# ---------------------------------------------------------------------------
+
+def test_deterministic_chunk_ids_across_separate_document_instances():
+    from tone_engine.schemas.document import ResearchDocument
+    from tone_engine.schemas.enums import DocumentFormat, SourceType
+
+    doc1 = ResearchDocument(
+        title="Manual",
+        content="Page one text about Cali Rectifire.",
+        source_uri="data\\documents\\manual.pdf",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.PDF,
+        metadata={
+            "pages": [
+                {
+                    "page_number": 30,
+                    "text": "| Model | Based On |\n| --- | --- |\n| Cali Rectifire | Dual Rectifier |",
+                    "tables": [
+                        {
+                            "table_id": "p30-t2",
+                            "bbox": [0, 0, 100, 100],
+                            "text": "| Model | Based On |\n| --- | --- |\n| Cali Rectifire | Dual Rectifier |",
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    doc2 = ResearchDocument(
+        title="Manual",
+        content="Page one text about Cali Rectifire.",
+        source_uri="  data/documents/manual.pdf  ",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.PDF,
+        metadata=doc1.metadata,
+    )
+
+    assert doc1.document_id != doc2.document_id
+
+    chunks1 = chunk_document(doc1)
+    chunks2 = chunk_document(doc2)
+
+    assert len(chunks1) == len(chunks2) >= 1
+    assert [c.chunk_id for c in chunks1] == [c.chunk_id for c in chunks2]
+    assert all(len(c.chunk_id) == 32 for c in chunks1)
+
+
+def test_deterministic_chunk_ids_differ_by_source_or_page():
+    from tone_engine.schemas.document import ResearchDocument
+    from tone_engine.schemas.enums import DocumentFormat, SourceType
+
+    base_kwargs = dict(
+        title="Manual",
+        content="Same content.",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.TEXT,
+    )
+
+    doc_a = ResearchDocument(
+        source_uri="data/a.txt",
+        metadata={"pages": [{"page_number": 1, "text": "Same content."}]},
+        **base_kwargs,
+    )
+    doc_b = ResearchDocument(
+        source_uri="data/b.txt",
+        metadata={"pages": [{"page_number": 1, "text": "Same content."}]},
+        **base_kwargs,
+    )
+    doc_a_p2 = ResearchDocument(
+        source_uri="data/a.txt",
+        metadata={"pages": [{"page_number": 2, "text": "Same content."}]},
+        **base_kwargs,
+    )
+
+    id_a = chunk_document(doc_a)[0].chunk_id
+    id_b = chunk_document(doc_b)[0].chunk_id
+    id_a_p2 = chunk_document(doc_a_p2)[0].chunk_id
+
+    assert id_a != id_b
+    assert id_a != id_a_p2
+
+
+def test_reingesting_same_document_into_hybrid_retriever_is_idempotent(tmp_path):
+    from tone_engine.retrieval import HybridRetriever, KeywordStore, VectorStore
+    from tone_engine.schemas.document import ResearchDocument
+    from tone_engine.schemas.enums import DocumentFormat, SourceType
+
+    class _FakeEmbedder:
+        def embed_texts(self, texts: list[str]) -> list[list[float]]:
+            return [[1.0, 0.0, 0.0, 0.0] for _ in texts]
+
+        def embed_query(self, query: str) -> list[float]:
+            return [1.0, 0.0, 0.0, 0.0]
+
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    doc1 = ResearchDocument(
+        title="Manual",
+        content="Cali Rectifire amp model details.",
+        source_uri="data/documents/manual.pdf",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.TEXT,
+    )
+    doc2 = ResearchDocument(
+        title="Manual",
+        content="Cali Rectifire amp model details.",
+        source_uri="data/documents/manual.pdf",
+        domain=KnowledgeDomain.GEAR,
+        source_type=SourceType.OFFICIAL_MANUAL,
+        document_format=DocumentFormat.TEXT,
+    )
+
+    chunks1 = chunk_document(doc1)
+    chunks2 = chunk_document(doc2)
+
+    first_counts = retriever.add_chunks(chunks1)
+    assert first_counts["vector"] == len(chunks1)
+    assert first_counts["keyword"] == len(chunks1)
+
+    retriever.add_chunks(chunks2)
+    assert retriever.vector_store.count() == len(chunks1)
+    assert retriever.keyword_store.count() == len(chunks1)
