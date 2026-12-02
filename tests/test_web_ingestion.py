@@ -178,3 +178,48 @@ def test_web_document_chunks_deterministically_and_indexes_into_hybrid_retriever
     hits = retriever.search("Dual Rectifier", top_k=1)
     assert len(hits) == 1
     assert hits[0].chunk.chunk_id == chunks1[0].chunk_id
+
+
+def test_search_web_catches_ddgs_exception_and_returns_empty():
+    from ddgs.exceptions import DDGSException
+
+    class _FailingDDGS:
+        def text(self, query: str, max_results: int = 10) -> list[dict]:
+            raise DDGSException("network error")
+
+    results = search_web("Linkin Park Faint", ddgs_client=_FailingDDGS())
+    assert results == []
+
+
+def test_search_web_rotates_backends_on_ddgs_exception(monkeypatch):
+    from ddgs.exceptions import DDGSException
+
+    attempted_backends: list[str] = []
+
+    class _RotatingDDGS:
+        def __init__(self, timeout: int = 15):
+            self.timeout = timeout
+
+        def text(self, query: str, max_results: int = 10, backend: str = "auto") -> list[dict]:
+            attempted_backends.append(backend)
+            if backend == "yandex":
+                raise DDGSException("yandex timeout")
+            return [
+                {
+                    "title": "Faint Rig",
+                    "href": "https://equipboard.com/faint",
+                    "body": "Dual Rectifier",
+                }
+            ]
+
+    monkeypatch.setattr("ddgs.DDGS", _RotatingDDGS)
+
+    results = search_web(
+        "Linkin Park Faint",
+        max_results=3,
+        backends=("yandex", "duckduckgo"),
+    )
+
+    assert attempted_backends == ["yandex", "duckduckgo"]
+    assert len(results) == 1
+    assert results[0].domain == "equipboard.com"

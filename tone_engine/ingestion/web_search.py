@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 from urllib.parse import urldefrag, urlparse
 
+from ddgs.exceptions import DDGSException
 from pydantic import BaseModel
 
 DEFAULT_BLOCKED_DOMAINS: set[str] = {
@@ -13,6 +15,14 @@ DEFAULT_BLOCKED_DOMAINS: set[str] = {
     "tiktok.com",
     "pinterest.com",
 }
+
+DEFAULT_BACKENDS: tuple[str, ...] = (
+    "yandex",
+    "auto",
+    "duckduckgo",
+    "brave",
+    "bing",
+)
 
 
 class WebSearchResult(BaseModel):
@@ -43,6 +53,8 @@ def search_web(
     query: str,
     max_results: int = 5,
     blocked_domains: set[str] | None = None,
+    backends: Sequence[str] = DEFAULT_BACKENDS,
+    timeout: int = 15,
     ddgs_client: Any = None,
 ) -> list[WebSearchResult]:
     if not query or not query.strip():
@@ -53,14 +65,33 @@ def search_web(
     raw_blocked = blocked_domains if blocked_domains is not None else DEFAULT_BLOCKED_DOMAINS
     blocked = {d.lower().removeprefix("www.") for d in raw_blocked}
 
-    if ddgs_client is None:
+    cleaned_query = query.strip()
+    raw_results: list[dict[str, Any]] = []
+
+    if ddgs_client is not None:
+        try:
+            raw_results = ddgs_client.text(cleaned_query, max_results=max_results * 2) or []
+        except DDGSException:
+            return []
+    else:
         from ddgs import DDGS
 
-        client = DDGS()
-    else:
-        client = ddgs_client
-
-    raw_results = client.text(query.strip(), max_results=max_results * 2) or []
+        client = DDGS(timeout=timeout)
+        for backend in backends:
+            try:
+                candidate = (
+                    client.text(
+                        cleaned_query,
+                        max_results=max_results * 2,
+                        backend=backend,
+                    )
+                    or []
+                )
+            except DDGSException:
+                continue
+            if candidate:
+                raw_results = candidate
+                break
 
     results: list[WebSearchResult] = []
     seen_urls: set[str] = set()
