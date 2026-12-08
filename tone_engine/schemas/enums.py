@@ -29,6 +29,7 @@ class DocumentFormat(str, Enum):
     TRANSCRIPT = "transcript"
     TEXT = "text"
     SEARCH_SNIPPET = "search_snippet"
+    YOUTUBE_TRANSCRIPT = "youtube_transcript"
 
 
 class ClaimType(str, Enum):

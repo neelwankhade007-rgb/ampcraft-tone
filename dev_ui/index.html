@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AmpCraft-Tone // Stage 1 Inspector</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">AmpCraft-Tone</span>
+      <span class="brand-sep">//</span>
+      <span class="brand-sub">Stage 1 Inspector</span>
+    </div>
+    <div class="stats-badge" id="stats-badge">
+      vector: <span id="stat-vector">—</span> | keyword: <span id="stat-keyword">—</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls-card">
+      <div class="mode-bar">
+        <div class="mode-switch" role="tablist">
+          <button
+            id="mode-song-btn"
+            class="mode-btn active"
+            type="button"
+            data-mode="song"
+          >Song Research</button>
+          <button
+            id="mode-manual-btn"
+            class="mode-btn"
+            type="button"
+            data-mode="manual"
+          >Manual Lookup</button>
+        </div>
+
+        <div class="controls-right">
+          <label class="checkbox-label">
+            <input id="use-web-checkbox" type="checkbox" checked />
+            <span>Use Web Search</span>
+          </label>
+          <label class="checkbox-label" id="use-youtube-label">
+            <input id="use-youtube-checkbox" type="checkbox" />
+            <span>Include YouTube Transcripts</span>
+          </label>
+          <label class="select-label">
+            <span>Top K</span>
+            <select id="top-k-select">
+              <option value="3">3</option>
+              <option value="6" selected>6</option>
+              <option value="10">10</option>
+            </select>
+          </label>
+          <button id="btn-retrieve" class="btn btn-secondary" type="button">
+            Retrieve Only
+          </button>
+          <button id="btn-research" class="btn btn-primary" type="button">
+            Run Research (Groq)
+          </button>
+        </div>
+      </div>
+
+      <div id="song-inputs" class="song-inputs-row">
+        <input
+          id="song-input"
+          type="text"
+          placeholder="Song (e.g., Hotel California)"
+          autocomplete="off"
+        />
+        <input
+          id="artist-input"
+          type="text"
+          placeholder="Artist (e.g., Eagles)"
+          autocomplete="off"
+        />
+        <input
+          id="gear-input"
+          type="text"
+          placeholder="Target Gear (optional, e.g., ToneLib GFX)"
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="manual-inputs" class="query-row hidden">
+        <input
+          id="query-input"
+          type="text"
+          placeholder="Ask about HX Stomp amps, signal chain, or manual specs..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="song-pills" class="pills-row">
+        <span class="pills-label">Song Samples:</span>
+        <button
+          class="pill song-pill"
+          type="button"
+          data-song="Hotel California"
+          data-artist="Eagles"
+          data-gear="ToneLib GFX"
+        >Hotel California — Eagles (ToneLib GFX)</button>
+        <button
+          class="pill song-pill"
+          type="button"
+          data-song="Faint"
+          data-artist="Linkin Park"
+          data-gear="NUX Mighty Lite"
+        >Faint — Linkin Park (NUX Mighty Lite)</button>
+      </div>
+
+      <div id="manual-pills" class="pills-row hidden">
+        <span class="pills-label">Manual Samples:</span>
+        <button
+          class="pill manual-pill"
+          type="button"
+          data-query="What is Cali Rectifire based on?"
+        >Cali Rectifire</button>
+        <button
+          class="pill manual-pill"
+          type="button"
+          data-query="How do I know if my Send/Return block is clipping?"
+        >Send/Return clipping</button>
+        <button
+          class="pill manual-pill"
+          type="button"
+          data-query="Does HX Stomp include a Neural DSP Quad Cortex capture?"
+        >Quad Cortex check</button>
+      </div>
+
+      <div id="loading-bar" class="loading-bar hidden">
+        <span class="spinner"></span>
+        <span id="loading-text">Running query...</span>
+      </div>
+
+      <div id="error-banner" class="error-banner hidden"></div>
+    </section>
+
+    <section id="trace-panel" class="panel trace-panel hidden">
+      <div class="panel-header">
+        <h2>Web Ingestion Trace</h2>
+        <div id="trace-meta" class="panel-meta"></div>
+      </div>
+      <div id="trace-body" class="panel-body"></div>
+    </section>
+
+    <section class="split-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Evidence Extraction</h2>
+          <div id="extraction-meta" class="panel-meta"></div>
+        </div>
+        <div id="extraction-body" class="panel-body">
+          <div class="empty-state">
+            Run <strong>Run Research (Groq)</strong> to inspect grounded claims and citations.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Retrieved Chunks (Hybrid RRF)</h2>
+          <div id="chunks-meta" class="panel-meta"></div>
+        </div>
+        <div id="chunks-body" class="panel-body">
+          <div class="empty-state">
+            Run <strong>Retrieve Only</strong> or <strong>Run Research (Groq)</strong> to inspect ranked chunks.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

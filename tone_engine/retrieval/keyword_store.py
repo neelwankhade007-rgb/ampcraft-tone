@@ -15,6 +15,7 @@ _ALLOWED_FILTER_KEYS = frozenset(
         "document_id",
         "domain",
         "source_type",
+        "document_format",
         "content_type",
         "table_id",
         "page_number",
@@ -49,6 +50,30 @@ def sanitize_fts_query(query: str) -> str:
     return " OR ".join(f'"{token}"' for token in tokens)
 
 
+def _build_where_clauses(filters: dict | None) -> tuple[list[str], list[Any]]:
+    """Build WHERE clauses and params for multi-value filter support."""
+    where_clauses = ["chunks_fts MATCH ?"]
+    params: list[Any] = []
+
+    if filters:
+        for key, value in filters.items():
+            if isinstance(value, (list, tuple)):
+                # Use IN clause for multi-value filters
+                scalar_vals = [_to_scalar(v) for v in value if v is not None]
+                if scalar_vals:
+                    placeholders = ", ".join("?" for _ in scalar_vals)
+                    where_clauses.append(f"c.{key} IN ({placeholders})")
+                    params.extend(scalar_vals)
+            else:
+                scalar = _to_scalar(value)
+                if scalar is None:
+                    where_clauses.append(f"c.{key} IS NULL")
+                else:
+                    where_clauses.append(f"c.{key} = ?")
+                    params.append(scalar)
+    return where_clauses, params
+
+
 class KeywordStore:
     def __init__(self, db_path: str | Path | None = None):
         self.db_path = Path(db_path) if db_path is not None else Config.KEYWORD_STORE_PATH
@@ -71,6 +96,7 @@ class KeywordStore:
                     title TEXT,
                     domain TEXT,
                     source_type TEXT,
+                    document_format TEXT,
                     content_type TEXT,
                     table_id TEXT,
                     text TEXT NOT NULL,
@@ -78,6 +104,14 @@ class KeywordStore:
                 )
                 """
             )
+            cols = {
+                row["name"]
+                for row in self._conn.execute("PRAGMA table_info(chunks)").fetchall()
+            }
+            if "document_format" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE chunks ADD COLUMN document_format TEXT"
+                )
             self._conn.execute(
                 """
                 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts
@@ -99,6 +133,7 @@ class KeywordStore:
                 title = _to_scalar(chunk.metadata.get("title"))
                 domain = _to_scalar(chunk.metadata.get("domain"))
                 source_type = _to_scalar(chunk.metadata.get("source_type"))
+                document_format = _to_scalar(chunk.metadata.get("document_format"))
                 content_type = _to_scalar(chunk.metadata.get("content_type"))
                 table_id = _to_scalar(chunk.metadata.get("table_id"))
                 metadata_json = _serialize_metadata(chunk.metadata)
@@ -122,11 +157,12 @@ class KeywordStore:
                         title,
                         domain,
                         source_type,
+                        document_format,
                         content_type,
                         table_id,
                         text,
                         metadata_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         chunk.chunk_id,
@@ -137,6 +173,7 @@ class KeywordStore:
                         title,
                         domain,
                         source_type,
+                        document_format,
                         content_type,
                         table_id,
                         chunk.text,
@@ -173,18 +210,9 @@ class KeywordStore:
         if not fts_query or top_k <= 0 or self.count() == 0:
             return []
 
-        where_clauses = ["chunks_fts MATCH ?"]
-        params: list[Any] = [fts_query]
-
-        if filters:
-            for key, value in filters.items():
-                scalar = _to_scalar(value)
-                if scalar is None:
-                    where_clauses.append(f"c.{key} IS NULL")
-                else:
-                    where_clauses.append(f"c.{key} = ?")
-                    params.append(scalar)
-
+        where_clauses, params = _build_where_clauses(filters)
+        # The first param is the FTS query
+        params = [fts_query] + params
         params.append(top_k)
         sql = f"""
             SELECT c.*, bm25(chunks_fts) AS raw_bm25
