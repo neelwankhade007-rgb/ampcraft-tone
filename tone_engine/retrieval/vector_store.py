@@ -31,6 +31,26 @@ def _to_scalar(value: Any) -> str | int | float | bool | None:
     return str(value)
 
 
+def _build_chroma_where(filters: dict | None) -> dict | None:
+    """Translate filter dict to ChromaDB where clause, supporting $in for list/tuple values."""
+    if filters is None:
+        return None
+    where: dict[str, Any] = {}
+    for key, value in filters.items():
+        if value is None:
+            where[key] = None
+        elif isinstance(value, (list, tuple)):
+            # Use $in operator for multi-value filters
+            scalar_vals = [_to_scalar(v) for v in value if v is not None]
+            if scalar_vals:
+                where[key] = {"$in": scalar_vals}
+        else:
+            scalar = _to_scalar(value)
+            if scalar is not None:
+                where[key] = scalar
+    return where if where else None
+
+
 def _build_chroma_metadata(chunk: DocumentChunk) -> dict[str, str | int | float | bool]:
     raw: dict[str, Any] = {
         "document_id": chunk.document_id,
@@ -105,8 +125,9 @@ class VectorStore:
             "n_results": min(top_k, total),
             "include": ["documents", "metadatas", "distances"],
         }
-        if filters is not None:
-            query_kwargs["where"] = filters
+        where_clause = _build_chroma_where(filters)
+        if where_clause is not None:
+            query_kwargs["where"] = where_clause
 
         results = self._collection.query(**query_kwargs)
 

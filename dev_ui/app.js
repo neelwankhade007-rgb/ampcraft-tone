@@ -11,6 +11,8 @@ const gearInput = document.getElementById("gear-input");
 const queryInput = document.getElementById("query-input");
 
 const useWebCheckbox = document.getElementById("use-web-checkbox");
+const useYoutubeCheckbox = document.getElementById("use-youtube-checkbox");
+const useYoutubeLabel = document.getElementById("use-youtube-label");
 const topKSelect = document.getElementById("top-k-select");
 const btnRetrieve = document.getElementById("btn-retrieve");
 const btnResearch = document.getElementById("btn-research");
@@ -42,6 +44,8 @@ function setMode(mode) {
   manualPills.classList.toggle("hidden", isSong);
 
   useWebCheckbox.checked = isSong;
+  useYoutubeLabel.classList.toggle("hidden", !isSong);
+  useYoutubeCheckbox.checked = isSong;
   errorBanner.classList.add("hidden");
 }
 
@@ -85,7 +89,7 @@ function fmtScore(val) {
 }
 
 function renderTrace(trace) {
-  if (!trace || (!trace.queries_run?.length && !trace.urls_found?.length)) {
+  if (!trace || (!trace.queries_run?.length && !trace.urls_found?.length && !trace.youtube_videos_found?.length)) {
     tracePanel.classList.add("hidden");
     return;
   }
@@ -94,8 +98,10 @@ function renderTrace(trace) {
   const found = (trace.urls_found || []).length;
   const loaded = (trace.urls_loaded || []).length;
   const skipped = (trace.urls_skipped || []).length;
+  const ytFound = (trace.youtube_videos_found || []).length;
+  const ytLoaded = (trace.youtube_docs_loaded || []).length;
   const chunks = trace.chunks_ingested || 0;
-  traceMeta.textContent = `found=${found} | loaded=${loaded} | skipped=${skipped} | chunks=${chunks}`;
+  traceMeta.textContent = `found=${found} | loaded=${loaded} | skipped=${skipped} | yt_found=${ytFound} | yt_loaded=${ytLoaded} | chunks=${chunks}`;
 
   traceBody.innerHTML = "";
 
@@ -159,6 +165,78 @@ function renderTrace(trace) {
     sBlock.appendChild(ul);
     traceBody.appendChild(sBlock);
   }
+
+  if (trace.youtube_videos_found && trace.youtube_videos_found.length) {
+    const ytBlock = document.createElement("div");
+    const ytLabel = document.createElement("div");
+    ytLabel.className = "trace-section-label";
+    ytLabel.textContent = "YouTube Videos Found";
+    ytBlock.appendChild(ytLabel);
+
+    const ul = document.createElement("ul");
+    ul.className = "trace-list";
+    for (const video of trace.youtube_videos_found) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "trace-link";
+      a.href = video.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = `${video.title} (${video.channel})`;
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+    ytBlock.appendChild(ul);
+    traceBody.appendChild(ytBlock);
+  }
+
+  if (trace.youtube_docs_loaded && trace.youtube_docs_loaded.length) {
+    const ytLoadedBlock = document.createElement("div");
+    const ytLoadedLabel = document.createElement("div");
+    ytLoadedLabel.className = "trace-section-label";
+    ytLoadedLabel.textContent = "YouTube Transcripts Loaded";
+    ytLoadedBlock.appendChild(ytLoadedLabel);
+
+    const ul = document.createElement("ul");
+    ul.className = "trace-list";
+    for (const url of trace.youtube_docs_loaded) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "trace-link";
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = url;
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+    ytLoadedBlock.appendChild(ul);
+    traceBody.appendChild(ytLoadedBlock);
+  }
+
+  if (trace.description_links && trace.description_links.length) {
+    const linksBlock = document.createElement("div");
+    const linksLabel = document.createElement("div");
+    linksLabel.className = "trace-section-label";
+    linksLabel.textContent = "Preset / Description Links";
+    linksBlock.appendChild(linksLabel);
+
+    const ul = document.createElement("ul");
+    ul.className = "trace-list";
+    for (const link of trace.description_links) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "trace-link";
+      a.href = link;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = link;
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+    linksBlock.appendChild(ul);
+    traceBody.appendChild(linksBlock);
+  }
 }
 
 function renderChunks(chunks) {
@@ -219,7 +297,7 @@ function renderChunks(chunks) {
   }
 }
 
-function renderExtraction(extraction, webDocsIngested) {
+function renderExtraction(extraction, webDocsIngested, youtubeDocsIngested) {
   extractionBody.innerHTML = "";
 
   if (!extraction) {
@@ -232,9 +310,10 @@ function renderExtraction(extraction, webDocsIngested) {
   }
 
   const claimCount = (extraction.claims || []).length;
-  extractionMeta.textContent = webDocsIngested > 0
-    ? `${claimCount} claim(s) | web_docs=${webDocsIngested}`
-    : `${claimCount} claim(s)`;
+  const parts = [`${claimCount} claim(s)`];
+  if (webDocsIngested > 0) parts.push(`web_docs=${webDocsIngested}`);
+  if (youtubeDocsIngested > 0) parts.push(`yt_docs=${youtubeDocsIngested}`);
+  extractionMeta.textContent = parts.join(" | ");
 
   const statusRow = document.createElement("div");
   statusRow.className = "status-row";
@@ -335,6 +414,10 @@ function buildPayload(includeWebFlags = false) {
   if (includeWebFlags) {
     payload.use_web = useWebCheckbox.checked;
     payload.max_web_docs = 3;
+    if (currentMode === "song") {
+      payload.use_youtube = useYoutubeCheckbox.checked;
+      payload.max_youtube_docs = 2;
+    }
   }
   return payload;
 }
@@ -388,7 +471,7 @@ async function runResearch() {
     }
     updateStats(data.stats);
     renderTrace(data.trace);
-    renderExtraction(data.extraction, data.web_docs_ingested || 0);
+    renderExtraction(data.extraction, data.web_docs_ingested || 0, data.youtube_docs_ingested || 0);
     renderChunks(data.chunks || []);
   } catch (err) {
     showError(`Research failed: ${err.message}`);

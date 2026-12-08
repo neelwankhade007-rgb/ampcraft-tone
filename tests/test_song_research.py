@@ -2,12 +2,14 @@ import json
 import math
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
 from tone_engine.extraction import EvidenceExtractor
-from tone_engine.ingestion.query_planner import build_song_queries
+from tone_engine.ingestion.query_planner import build_song_queries, build_youtube_queries
 from tone_engine.ingestion.web_search import WebSearchResult
+from tone_engine.ingestion.youtube_loader import YouTubeVideoResult, search_and_load_youtube
 from tone_engine.pipeline import ResearchPipeline, WebIngestionTrace
 from tone_engine.retrieval import HybridRetriever, KeywordStore, VectorStore
 from tone_engine.schemas.document import ResearchDocument
@@ -165,3 +167,178 @@ def test_song_mode_scopes_retrieval_to_web_pages_and_records_trace(tmp_path: Pat
     ]
     assert trace.chunks_ingested == 1
     assert result["extraction"].established is True
+
+
+def test_build_youtube_queries_variants():
+    assert build_youtube_queries("  Hotel   California ", " Eagles ", " ToneLib   GFX ") == [
+        "Eagles Hotel California guitar tone",
+        "Eagles Hotel California rig rundown",
+        "Eagles Hotel California ToneLib GFX preset tone",
+    ]
+
+    assert build_youtube_queries("Faint", artist="", target_gear="") == [
+        "Faint guitar tone",
+        "Faint rig rundown",
+    ]
+
+    with pytest.raises(ValueError, match="Song name must not be empty"):
+        build_youtube_queries("   ")
+
+
+def test_multi_format_filter_returns_web_page_and_youtube_transcript_excludes_pdf(tmp_path: Path):
+    """Test that multi-value document_format filter returns both web_page and youtube_transcript chunks but not pdf."""
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    # Index chunks of different formats
+    web_doc = ResearchDocument(
+        title="Web Page",
+        content="Web page about Hotel California guitar tone.",
+        source_uri="https://example.com/web",
+        domain=KnowledgeDomain.SONG,
+        document_format=DocumentFormat.WEB_PAGE,
+    )
+    yt_doc = ResearchDocument(
+        title="YouTube Transcript",
+        content="YouTube transcript about Hotel California rig rundown.",
+        source_uri="https://youtube.com/watch?v=abc123",
+        domain=KnowledgeDomain.SONG,
+        document_format=DocumentFormat.YOUTUBE_TRANSCRIPT,
+    )
+    pdf_doc = ResearchDocument(
+        title="PDF Manual",
+        content="PDF manual about Hotel California amp settings.",
+        source_uri="data/documents/manual.pdf",
+        domain=KnowledgeDomain.GEAR,
+        document_format=DocumentFormat.PDF,
+    )
+
+    pipeline = ResearchPipeline(retriever=retriever)
+    pipeline.ingest_document(web_doc)
+    pipeline.ingest_document(yt_doc)
+    pipeline.ingest_document(pdf_doc)
+
+    # Search with multi-format filter
+    chunks = retriever.search(
+        "Hotel California",
+        top_k=10,
+        filters={"document_format": ["web_page", "youtube_transcript"]},
+    )
+
+    # Should only return web_page and youtube_transcript chunks
+    assert len(chunks) == 2
+    formats = {c.chunk.metadata.get("document_format") for c in chunks}
+    assert formats == {"web_page", "youtube_transcript"}
+
+    # Search with single format (backward compatibility)
+    chunks_web = retriever.search(
+        "Hotel California",
+        top_k=10,
+        filters={"document_format": "web_page"},
+    )
+    assert len(chunks_web) == 1
+    assert chunks_web[0].chunk.metadata.get("document_format") == "web_page"
+
+
+def test_research_with_trace_use_youtube_ingests_youtube_docs_and_surfaces_description_links(tmp_path: Path):
+    """Test that research_with_trace with use_youtube=True ingests YouTube docs and surfaces description_links."""
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    class _FakeGroqClient:
+        def __init__(self, handler):
+            self._handler = handler
+            self.chat = SimpleNamespace(completions=self)
+
+        def create(self, **kwargs):
+            content = self._handler(kwargs)
+            return SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content=content))]
+            )
+
+    def groq_handler(kwargs):
+        user_msg = kwargs["messages"][-1]["content"]
+        chunk_id = ""
+        for line in user_msg.splitlines():
+            if line.startswith("chunk_id: "):
+                chunk_id = line.split("chunk_id: ", 1)[1].strip()
+                break
+        return json.dumps(
+            {
+                "established": True,
+                "summary": "Hotel California uses a Fender Tweed Deluxe amp.",
+                "claims": [
+                    {
+                        "subject": "Hotel California",
+                        "attribute": "amp",
+                        "value": "Fender Tweed Deluxe",
+                        "chunk_id": chunk_id,
+                        "evidence_text": "Hotel California guitar rig uses a Fender Tweed Deluxe amp.",
+                    }
+                ],
+            }
+        )
+
+    # Create mock YouTube video and transcript document
+    mock_yt_video = YouTubeVideoResult(
+        video_id="abc123",
+        title="Hotel California Rig Rundown",
+        url="https://www.youtube.com/watch?v=abc123",
+        channel="Tone Channel",
+        description="Preset here: https://tonelib.net/forum/preset/123",
+        description_links=["https://tonelib.net/forum/preset/123"],
+    )
+
+    mock_yt_doc = ResearchDocument(
+        title=mock_yt_video.title,
+        content="Hotel California guitar rig uses a Fender Tweed Deluxe amp and ToneLib GFX preset.",
+        source_uri=mock_yt_video.url,
+        domain=KnowledgeDomain.SONG,
+        source_type=SourceType.UNKNOWN,
+        document_format=DocumentFormat.YOUTUBE_TRANSCRIPT,
+        author=mock_yt_video.channel,
+        metadata={
+            "video_id": mock_yt_video.video_id,
+            "channel": mock_yt_video.channel,
+            "description_links": mock_yt_video.description_links,
+        },
+    )
+
+    def fake_youtube_fn(query: str, max_results: int = 3, max_docs: int = 2, **kwargs):
+        # Return (docs, videos, skipped) tuple as expected by pipeline
+        return [mock_yt_doc], [mock_yt_video], []
+
+    pipeline = ResearchPipeline(
+        retriever=retriever,
+        extractor=EvidenceExtractor(groq_client=_FakeGroqClient(groq_handler)),
+        youtube_fn=fake_youtube_fn,
+    )
+
+    result = pipeline.research_with_trace(
+        song="Hotel California",
+        artist="Eagles",
+        target_gear="ToneLib GFX",
+        mode="song",
+        use_web=False,
+        use_youtube=True,
+        max_youtube_docs=2,
+        top_k=6,
+    )
+
+    trace = result["trace"]
+    assert isinstance(trace, WebIngestionTrace)
+    assert trace.youtube_videos_found
+    assert len(trace.youtube_videos_found) == 1
+    assert trace.youtube_videos_found[0]["video_id"] == "abc123"
+    # youtube_docs_loaded may have duplicates due to multiple queries, check it contains the expected URL
+    assert "https://www.youtube.com/watch?v=abc123" in trace.youtube_docs_loaded
+    assert trace.description_links == ["https://tonelib.net/forum/preset/123"]
+
+    # Verify chunks include youtube_transcript format
+    chunks = result["chunks"]
+    formats = {c.chunk.metadata.get("document_format") for c in chunks}
+    assert "youtube_transcript" in formats

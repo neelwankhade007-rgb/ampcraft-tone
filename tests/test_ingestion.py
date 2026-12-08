@@ -9,15 +9,24 @@ from tone_engine.ingestion.chunker import (
 
 from tone_engine.ingestion.text_loader import load_text
 from tone_engine.ingestion.pdf_loader import load_pdf
+from tone_engine.ingestion.youtube_loader import (
+    extract_description_links,
+    search_youtube_videos,
+    load_youtube_transcript,
+    search_and_load_youtube,
+    YouTubeVideoResult,
+)
 
 from tone_engine.schemas.enums import (
     KnowledgeDomain,
     SourceType,
+    DocumentFormat,
 )
 from tone_engine.schemas.extraction import (
     ExtractionStrategy,
     TableCandidate,
 )
+from tone_engine.schemas.document import ResearchDocument
 
 
 def test_split_text():
@@ -475,3 +484,276 @@ def test_reingesting_same_document_into_hybrid_retriever_is_idempotent(tmp_path)
     retriever.add_chunks(chunks2)
     assert retriever.vector_store.count() == len(chunks1)
     assert retriever.keyword_store.count() == len(chunks1)
+
+
+# ---------------------------------------------------------------------------
+# YouTube loader tests
+# ---------------------------------------------------------------------------
+
+
+def test_extract_description_links_filters_noisy_domains():
+    description = (
+        "Check out my preset at https://tonelib.net/forum/preset/123 "
+        "and my drive folder https://drive.google.com/file/d/abc123 "
+        "Subscribe here: https://youtube.com/subscribe "
+        "Follow me: https://instagram.com/user "
+        "Twitter: https://twitter.com/user "
+        "X: https://x.com/user "
+        "Facebook: https://facebook.com/user "
+        "TikTok: https://tiktok.com/@user "
+        "Patreon: https://patreon.com/user "
+        "Also see https://dropbox.com/s/xyz "
+        "and https://patchstorage.com/preset/456"
+    )
+
+    links = extract_description_links(description)
+
+    assert "https://tonelib.net/forum/preset/123" in links
+    assert "https://drive.google.com/file/d/abc123" in links
+    assert "https://dropbox.com/s/xyz" in links
+    assert "https://patchstorage.com/preset/456" in links
+
+    assert not any("youtube.com/subscribe" in l for l in links)
+    assert not any("instagram.com" in l for l in links)
+    assert not any("twitter.com" in l for l in links)
+    assert not any(l.startswith("https://x.com/") or l.startswith("http://x.com/") for l in links)
+    assert not any("facebook.com" in l for l in links)
+    assert not any("tiktok.com" in l for l in links)
+    assert not any("patreon.com" in l for l in links)
+
+
+def test_extract_description_links_deduplicates_preserves_order():
+    description = "First https://example.com/a then https://example.com/b and again https://example.com/a"
+    links = extract_description_links(description)
+
+    assert links == ["https://example.com/a", "https://example.com/b"]
+
+
+def test_extract_description_links_strips_trailing_punctuation():
+    description = "Links: https://example.com/foo. https://example.com/bar), https://example.com/baz]"
+    links = extract_description_links(description)
+
+    assert links == [
+        "https://example.com/foo",
+        "https://example.com/bar",
+        "https://example.com/baz",
+    ]
+
+
+def test_search_youtube_videos_requires_non_empty_query():
+    with pytest.raises(ValueError):
+        search_youtube_videos("")
+
+    with pytest.raises(ValueError):
+        search_youtube_videos("   ")
+
+
+def test_search_youtube_videos_returns_results_with_mock(monkeypatch):
+    mock_ydl = MagicMock()
+    mock_ydl.extract_info.return_value = {
+        "entries": [
+            {
+                "id": "abc123",
+                "title": "Test Video - Hotel California Rig Rundown",
+                "webpage_url": "https://www.youtube.com/watch?v=abc123",
+                "channel": "Tone Channel",
+                "description": "Preset here: https://tonelib.net/forum/preset/123",
+                "uploader": "Tone Channel",
+            },
+            {
+                "id": "def456",
+                "title": "Another Video",
+                "webpage_url": "https://www.youtube.com/watch?v=def456",
+                "channel": "Other Channel",
+                "description": "",
+                "uploader": "Other Channel",
+            },
+        ]
+    }
+
+    results = search_youtube_videos("Hotel California rig", max_results=2, ydl_client=mock_ydl)
+
+    assert len(results) == 2
+    assert results[0].video_id == "abc123"
+    assert results[0].title == "Test Video - Hotel California Rig Rundown"
+    assert results[0].url == "https://www.youtube.com/watch?v=abc123"
+    assert results[0].channel == "Tone Channel"
+    assert results[0].description_links == ["https://tonelib.net/forum/preset/123"]
+    assert results[1].video_id == "def456"
+
+
+def test_search_youtube_videos_handles_empty_entries(monkeypatch):
+    mock_ydl = MagicMock()
+    mock_ydl.extract_info.return_value = {"entries": [None, {}]}
+
+    results = search_youtube_videos("test", max_results=2, ydl_client=mock_ydl)
+
+    assert results == []
+
+
+def test_load_youtube_transcript_returns_document_with_mock():
+    mock_api = MagicMock()
+    mock_api.fetch.return_value = [
+        MagicMock(text="This is the first line of the transcript."),
+        MagicMock(text="This is the second line with amp settings."),
+        MagicMock(text="More details about the guitar rig."),
+    ]
+
+    video = YouTubeVideoResult(
+        video_id="abc123",
+        title="Hotel California Rig Rundown",
+        url="https://www.youtube.com/watch?v=abc123",
+        channel="Tone Channel",
+        description="Preset: https://tonelib.net/forum/preset/123",
+        description_links=["https://tonelib.net/forum/preset/123"],
+    )
+
+    doc = load_youtube_transcript(video, transcript_api=mock_api)
+
+    assert doc is not None
+    assert isinstance(doc, ResearchDocument)
+    assert doc.title == "Hotel California Rig Rundown"
+    assert doc.source_uri == "https://www.youtube.com/watch?v=abc123"
+    assert doc.document_format == DocumentFormat.YOUTUBE_TRANSCRIPT
+    assert doc.domain == KnowledgeDomain.SONG
+    assert "This is the first line of the transcript" in doc.content
+    assert "amp settings" in doc.content
+    assert "Description links: https://tonelib.net/forum/preset/123" in doc.content
+    assert doc.metadata["video_id"] == "abc123"
+    assert doc.metadata["channel"] == "Tone Channel"
+    assert doc.metadata["description_links"] == ["https://tonelib.net/forum/preset/123"]
+
+
+def test_load_youtube_transcript_handles_dict_items():
+    mock_api = MagicMock()
+    mock_api.fetch.return_value = [
+        {"text": "First line from dict with enough content to pass the minimum length check."},
+        {"text": "Second line from dict with gear details and amp settings information."},
+    ]
+
+    video = YouTubeVideoResult(
+        video_id="def456",
+        title="Dict Item Test",
+        url="https://www.youtube.com/watch?v=def456",
+        channel="Test Channel",
+    )
+
+    doc = load_youtube_transcript(video, transcript_api=mock_api)
+
+    assert doc is not None
+    assert "First line from dict" in doc.content
+    assert "gear details" in doc.content
+
+
+def test_load_youtube_transcript_returns_none_on_exception():
+    mock_api = MagicMock()
+    mock_api.fetch.side_effect = Exception("Transcript unavailable")
+
+    video = YouTubeVideoResult(
+        video_id="abc123",
+        title="Test",
+        url="https://www.youtube.com/watch?v=abc123",
+    )
+
+    doc = load_youtube_transcript(video, transcript_api=mock_api)
+
+    assert doc is None
+
+
+def test_load_youtube_transcript_returns_none_on_empty_transcript():
+    mock_api = MagicMock()
+    mock_api.fetch.return_value = []
+
+    video = YouTubeVideoResult(
+        video_id="abc123",
+        title="Test",
+        url="https://www.youtube.com/watch?v=abc123",
+    )
+
+    doc = load_youtube_transcript(video, transcript_api=mock_api)
+
+    assert doc is None
+
+
+def test_load_youtube_transcript_returns_none_on_short_transcript():
+    mock_api = MagicMock()
+    mock_api.fetch.return_value = [MagicMock(text="Too short.")]
+
+    video = YouTubeVideoResult(
+        video_id="abc123",
+        title="Test",
+        url="https://www.youtube.com/watch?v=abc123",
+    )
+
+    doc = load_youtube_transcript(video, transcript_api=mock_api)
+
+    assert doc is None
+
+
+def test_search_and_load_youtube_returns_docs_and_skipped():
+    mock_ydl = MagicMock()
+    mock_ydl.extract_info.return_value = {
+        "entries": [
+            {
+                "id": "vid1",
+                "title": "Video 1",
+                "webpage_url": "https://www.youtube.com/watch?v=vid1",
+                "channel": "Channel 1",
+                "description": "Link: https://tonelib.net/preset/1",
+                "uploader": "Channel 1",
+            },
+            {
+                "id": "vid2",
+                "title": "Video 2",
+                "webpage_url": "https://www.youtube.com/watch?v=vid2",
+                "channel": "Channel 2",
+                "description": "",
+                "uploader": "Channel 2",
+            },
+        ]
+    }
+
+    mock_api = MagicMock()
+    mock_api.fetch.side_effect = [
+        [MagicMock(text="Transcript one with amp settings and details about the guitar rig used in the song including specific model numbers and signal chain information.")],
+        Exception("No transcript"),
+    ]
+
+    docs, videos, skipped = search_and_load_youtube(
+        "test query", max_results=2, max_docs=2, ydl_client=mock_ydl, transcript_api=mock_api
+    )
+
+    assert len(docs) == 1
+    assert docs[0].title == "Video 1"
+    assert len(videos) == 2
+    assert len(skipped) == 1
+    assert skipped[0]["url"] == "https://www.youtube.com/watch?v=vid2"
+    assert skipped[0]["reason"] == "transcript_unavailable_or_too_short"
+
+
+def test_search_and_load_youtube_respects_max_docs():
+    mock_ydl = MagicMock()
+    mock_ydl.extract_info.return_value = {
+        "entries": [
+            {"id": f"vid{i}", "title": f"Video {i}", "webpage_url": f"https://youtube.com/watch?v=vid{i}", "channel": "Ch", "description": "", "uploader": "Ch"}
+            for i in range(5)
+        ]
+    }
+
+    mock_api = MagicMock()
+    mock_api.fetch.return_value = [MagicMock(text="Long enough transcript with details about gear and amp settings for the song including specific model numbers and signal chain information.")]
+
+    docs, videos, skipped = search_and_load_youtube(
+        "test", max_results=5, max_docs=2, ydl_client=mock_ydl, transcript_api=mock_api
+    )
+
+    assert len(docs) == 2
+    assert len(videos) == 5
+
+
+def test_search_and_load_youtube_requires_non_empty_query():
+    with pytest.raises(ValueError):
+        search_and_load_youtube("")
+
+    with pytest.raises(ValueError):
+        search_and_load_youtube("   ")

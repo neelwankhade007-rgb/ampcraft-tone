@@ -122,6 +122,8 @@ def _make_fake_pipeline():
         use_web: bool = False,
         max_web_results: int = 5,
         max_web_docs: int = 3,
+        use_youtube: bool = False,
+        max_youtube_docs: int = 2,
         top_k: int = 6,
     ):
         trace = WebIngestionTrace(
@@ -130,6 +132,9 @@ def _make_fake_pipeline():
             urls_loaded=["https://example.com/rig"] if use_web else [],
             urls_skipped=[],
             chunks_ingested=1 if use_web else 0,
+            youtube_videos_found=[],
+            youtube_docs_loaded=[],
+            description_links=[],
         )
         if use_web:
             state["vector_count"] += 1
@@ -225,3 +230,30 @@ def test_dev_ui_retrieve_and_research_endpoints():
         assert data_song["trace"]["urls_loaded"] == ["https://example.com/rig"]
         assert data_song["trace"]["chunks_ingested"] == 1
         assert data_song["web_docs_ingested"] == 1
+
+
+def test_dev_ui_research_endpoint_with_use_youtube():
+    """Test that /api/research passes use_youtube and max_youtube_docs through to pipeline."""
+    app = create_app(pipeline=_make_fake_pipeline())
+    with TestClient(app) as client:
+        res_song_yt = client.post(
+            "/api/research",
+            json={
+                "mode": "song",
+                "song": "Hotel California",
+                "artist": "Eagles",
+                "target_gear": "ToneLib GFX",
+                "use_web": False,
+                "use_youtube": True,
+                "max_youtube_docs": 2,
+                "top_k": 6,
+            },
+        )
+        assert res_song_yt.status_code == 200
+        data_song_yt = res_song_yt.json()
+        # Should have youtube_docs_ingested in response
+        assert "youtube_docs_ingested" in data_song_yt
+        # Should have youtube_videos_found in trace
+        assert "youtube_videos_found" in data_song_yt["trace"]
+        assert "youtube_docs_loaded" in data_song_yt["trace"]
+        assert "description_links" in data_song_yt["trace"]

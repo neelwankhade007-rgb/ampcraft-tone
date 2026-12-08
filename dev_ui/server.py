@@ -26,6 +26,7 @@ class RetrieveRequest(BaseModel):
     artist: str = ""
     target_gear: str = ""
     top_k: int = Field(default=6, ge=1, le=50)
+    use_youtube: bool = False
 
 
 class ResearchRequest(BaseModel):
@@ -35,8 +36,10 @@ class ResearchRequest(BaseModel):
     artist: str = ""
     target_gear: str = ""
     use_web: bool = False
+    use_youtube: bool = False
     top_k: int = Field(default=6, ge=1, le=50)
     max_web_docs: int = Field(default=3, ge=1, le=10)
+    max_youtube_docs: int = Field(default=2, ge=1, le=5)
 
 
 def _get_stats(pipeline: ResearchPipeline) -> dict[str, int]:
@@ -110,7 +113,10 @@ def create_app(pipeline: ResearchPipeline | None = None) -> FastAPI:
                 if part and part.strip()
             ]
             retrieval_query = " ".join(clean_parts)
-            filters: dict[str, Any] | None = {"document_format": "web_page"}
+            formats = ["web_page"]
+            if req.use_youtube:
+                formats.append("youtube_transcript")
+            filters: dict[str, Any] | None = {"document_format": formats}
         else:
             retrieval_query = " ".join(req.query.split())
             if not retrieval_query:
@@ -137,6 +143,8 @@ def create_app(pipeline: ResearchPipeline | None = None) -> FastAPI:
                 mode=req.mode,
                 use_web=req.use_web,
                 max_web_docs=req.max_web_docs,
+                use_youtube=req.use_youtube,
+                max_youtube_docs=req.max_youtube_docs,
                 top_k=req.top_k,
             )
         except ValueError as exc:
@@ -148,6 +156,7 @@ def create_app(pipeline: ResearchPipeline | None = None) -> FastAPI:
             "chunks": [_serialize_chunk(c) for c in result["chunks"]],
             "trace": trace_data,
             "web_docs_ingested": len(trace_data["urls_loaded"]),
+            "youtube_docs_ingested": len(trace_data["youtube_docs_loaded"]),
             "stats": _get_stats(pl),
         }
 
