@@ -168,37 +168,47 @@ class ResearchPipeline:
             youtube_queries = build_youtube_queries(song, artist, target_gear)
             trace.queries_run.extend(youtube_queries)
 
-            all_youtube_docs: list[ResearchDocument] = []
-            all_videos: list[Any] = []
-            all_skipped: list[dict[str, str]] = []
+            unique_docs: list[ResearchDocument] = []
+            unique_videos: list[Any] = []
+            seen_video_ids: set[str] = set()
+            seen_video_urls: set[str] = set()
+            seen_doc_ids: set[str] = set()
+            seen_doc_urls: set[str] = set()
             all_description_links: list[str] = []
 
             for yt_query in youtube_queries:
-                docs, videos, skipped = self.youtube_fn(
+                if len(unique_docs) >= max_youtube_docs:
+                    break
+                docs, videos, _skipped = self.youtube_fn(
                     yt_query, max_results=3, max_docs=max_youtube_docs
                 )
-                all_youtube_docs.extend(docs)
-                all_videos.extend(videos)
-                all_skipped.extend(skipped)
                 for video in videos:
+                    if video.video_id in seen_video_ids or video.url in seen_video_urls:
+                        continue
+                    seen_video_ids.add(video.video_id)
+                    seen_video_urls.add(video.url)
+                    unique_videos.append(video)
                     all_description_links.extend(video.description_links)
 
-            # Deduplicate videos by video_id
-            seen_video_ids: set[str] = set()
-            unique_videos = []
-            for video in all_videos:
-                if video.video_id not in seen_video_ids:
-                    seen_video_ids.add(video.video_id)
-                    unique_videos.append(video)
+                for doc in docs:
+                    if len(unique_docs) >= max_youtube_docs:
+                        break
+                    vid = doc.metadata.get("video_id")
+                    if doc.source_uri in seen_doc_urls or (vid and vid in seen_doc_ids):
+                        continue
+                    seen_doc_urls.add(doc.source_uri)
+                    if vid:
+                        seen_doc_ids.add(vid)
+                    unique_docs.append(doc)
 
             trace.youtube_videos_found = [
                 {"video_id": v.video_id, "title": v.title, "url": v.url, "channel": v.channel}
                 for v in unique_videos
             ]
-            trace.youtube_docs_loaded = [doc.source_uri for doc in all_youtube_docs]
+            trace.youtube_docs_loaded = [doc.source_uri for doc in unique_docs]
             trace.description_links = list(dict.fromkeys(all_description_links))
 
-            for doc in all_youtube_docs:
+            for doc in unique_docs:
                 if song.strip():
                     doc.metadata["song"] = " ".join(song.split())
                 if artist.strip():
@@ -209,6 +219,30 @@ class ResearchPipeline:
                 trace.chunks_ingested += counts.get("vector", 0)
 
         chunks = self.retriever.search(retrieval_query, top_k=top_k, filters=filters)
+
+        if is_song and use_youtube and top_k >= 4:
+            has_yt = any(
+                c.chunk.metadata.get("document_format") == "youtube_transcript"
+                for c in chunks
+            )
+            if not has_yt:
+                yt_candidates = self.retriever.search(
+                    retrieval_query,
+                    top_k=2,
+                    filters={"document_format": "youtube_transcript"},
+                )
+                existing_ids = {c.chunk.chunk_id for c in chunks}
+                extra_yt = [
+                    c for c in yt_candidates if c.chunk.chunk_id not in existing_ids
+                ][:2]
+                if extra_yt:
+                    keep_count = max(0, top_k - len(extra_yt))
+                    combined = chunks[:keep_count] + extra_yt
+                    chunks = [
+                        c.model_copy(update={"rank": idx})
+                        for idx, c in enumerate(combined, start=1)
+                    ]
+
         extraction = self.extractor.extract(extraction_query, chunks)
 
         return {

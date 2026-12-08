@@ -342,3 +342,152 @@ def test_research_with_trace_use_youtube_ingests_youtube_docs_and_surfaces_descr
     chunks = result["chunks"]
     formats = {c.chunk.metadata.get("document_format") for c in chunks}
     assert "youtube_transcript" in formats
+
+
+def test_youtube_videos_deduplicated_across_queries_and_capped(tmp_path: Path):
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    class _FakeGroqClient:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=self)
+
+        def create(self, **kwargs):
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content=json.dumps({"established": False, "summary": "OK", "claims": []})
+                        )
+                    )
+                ]
+            )
+
+    def _make_yt(vid_id: str):
+        vid = YouTubeVideoResult(
+            video_id=vid_id,
+            title=f"Video {vid_id}",
+            url=f"https://www.youtube.com/watch?v={vid_id}",
+            channel="Ch",
+            description="",
+            description_links=[],
+        )
+        doc = ResearchDocument(
+            title=vid.title,
+            content=f"Hotel California guitar tone transcript for {vid_id}.",
+            source_uri=vid.url,
+            domain=KnowledgeDomain.SONG,
+            document_format=DocumentFormat.YOUTUBE_TRANSCRIPT,
+            metadata={"video_id": vid_id},
+        )
+        return doc, vid
+
+    doc1, vid1 = _make_yt("dup1")
+    doc2, vid2 = _make_yt("vid2")
+    doc3, vid3 = _make_yt("vid3")
+
+    call_count = 0
+
+    def fake_youtube_fn(query: str, max_results: int = 3, max_docs: int = 2, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return [doc1], [vid1], []
+        return [doc1, doc2, doc3], [vid1, vid2, vid3], []
+
+    pipeline = ResearchPipeline(
+        retriever=retriever,
+        extractor=EvidenceExtractor(groq_client=_FakeGroqClient()),
+        youtube_fn=fake_youtube_fn,
+    )
+
+    result = pipeline.research_with_trace(
+        song="Hotel California",
+        artist="Eagles",
+        target_gear="ToneLib GFX",
+        mode="song",
+        use_web=False,
+        use_youtube=True,
+        max_youtube_docs=2,
+        top_k=6,
+    )
+
+    trace = result["trace"]
+    assert trace.youtube_docs_loaded == [
+        "https://www.youtube.com/watch?v=dup1",
+        "https://www.youtube.com/watch?v=vid2",
+    ]
+    assert [v["video_id"] for v in trace.youtube_videos_found] == ["dup1", "vid2", "vid3"]
+
+
+def test_youtube_chunks_surface_in_top_k_when_web_chunks_outrank(tmp_path: Path):
+    retriever = HybridRetriever(
+        vector_store=VectorStore(persist_dir=tmp_path / "vs", embedder=_FakeEmbedder()),
+        keyword_store=KeywordStore(db_path=tmp_path / "kw.db"),
+    )
+
+    class _FakeGroqClient:
+        def __init__(self):
+            self.chat = SimpleNamespace(completions=self)
+
+        def create(self, **kwargs):
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content=json.dumps({"established": False, "summary": "OK", "claims": []})
+                        )
+                    )
+                ]
+            )
+
+    pipeline = ResearchPipeline(
+        retriever=retriever,
+        extractor=EvidenceExtractor(groq_client=_FakeGroqClient()),
+        youtube_fn=lambda q, max_results=3, max_docs=2, **kw: ([], [], []),
+    )
+
+    # Index 5 high-scoring web_page chunks that match all query keywords
+    for i in range(5):
+        pipeline.ingest_document(
+            ResearchDocument(
+                title=f"Web Rig {i}",
+                content=(
+                    f"Eagles Hotel California ToneLib GFX guitar rig amp settings guide {i}. "
+                    "Eagles Hotel California ToneLib GFX guitar rig amp settings."
+                ),
+                source_uri=f"https://example.com/rig-{i}",
+                domain=KnowledgeDomain.SONG,
+                document_format=DocumentFormat.WEB_PAGE,
+            )
+        )
+
+    # Index 1 youtube_transcript chunk with weaker keyword overlap
+    pipeline.ingest_document(
+        ResearchDocument(
+            title="YT Rig",
+            content="Acoustic intro and solo breakdown for this classic track.",
+            source_uri="https://www.youtube.com/watch?v=yt999",
+            domain=KnowledgeDomain.SONG,
+            document_format=DocumentFormat.YOUTUBE_TRANSCRIPT,
+        )
+    )
+
+    result = pipeline.research_with_trace(
+        song="Hotel California",
+        artist="Eagles",
+        target_gear="ToneLib GFX",
+        mode="song",
+        use_web=False,
+        use_youtube=True,
+        top_k=4,
+    )
+
+    chunks = result["chunks"]
+    assert len(chunks) == 4
+    assert [c.rank for c in chunks] == [1, 2, 3, 4]
+    formats = [c.chunk.metadata.get("document_format") for c in chunks]
+    assert "youtube_transcript" in formats
+    assert "web_page" in formats

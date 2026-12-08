@@ -14,6 +14,7 @@ _NOISY_DOMAINS: tuple[str, ...] = (
     "youtube.com/subscribe",
     "youtube.com/channel",
     "youtube.com/@",
+    "youtu.be",
     "instagram.com",
     "twitter.com",
     "x.com",
@@ -35,8 +36,12 @@ _NOISY_DOMAINS: tuple[str, ...] = (
     "amazon.co.uk",
     "amzn.to",
     "ebay.com",
+    "ebay.to",
     "reverb.com",
+    "reverb.grsm.io",
     "sweetwater.com",
+    "sweetwater.sjv.io",
+    "wp.me",
     "guitarcenter.com",
     "thomann.de",
     "zounds.com",
@@ -51,6 +56,8 @@ _ALLOWED_DOMAINS: tuple[str, ...] = (
     "tonelib.net",
     "github.com",
     "gitlab.com",
+    "disk.yandex.ru",
+    "bit.ly",
 )
 
 _URL_REGEX = re.compile(r"https?://[^\s\"'>)]+", re.IGNORECASE)

@@ -757,3 +757,20 @@ def test_search_and_load_youtube_requires_non_empty_query():
 
     with pytest.raises(ValueError):
         search_and_load_youtube("   ")
+
+
+def test_extract_description_links_filters_shortlinks_and_keeps_presets():
+    from tone_engine.ingestion.youtube_loader import extract_description_links
+
+    desc = (
+        "Blog: https://wp.me/p12345 "
+        "Gear: https://amzn.to/3xyz "
+        "Video: https://youtu.be/abc123 "
+        "Preset: https://tonelib.net/forum/preset/99 "
+        "Patch: https://drive.google.com/file/d/abc123/view"
+    )
+    links = extract_description_links(desc)
+    assert links == [
+        "https://tonelib.net/forum/preset/99",
+        "https://drive.google.com/file/d/abc123/view",
+    ]
