@@ -250,3 +250,119 @@ class ResearchPipeline:
             "chunks": chunks,
             "trace": trace,
         }
+
+
+# ---------------------------------------------------------------------------
+# Phase 2.5 — End-to-End Tone Adaptation Orchestrator
+# ---------------------------------------------------------------------------
+
+from pathlib import Path  # noqa: E402
+from tone_engine.blueprint import (  # noqa: E402
+    BlueprintExtractor,
+    format_blueprint,
+    fuse_blueprint_with_dsp,
+)
+from tone_engine.dsp import analyze_audio_file, explain_profile  # noqa: E402
+from tone_engine.schemas.audio import AcousticProfile  # noqa: E402
+from tone_engine.schemas.blueprint import SongToneBlueprint  # noqa: E402
+from tone_engine.schemas.document import RetrievedChunk  # noqa: E402
+from tone_engine.schemas.gear import UserRigProfile  # noqa: E402
+from tone_engine.schemas.preset import TranslatedPreset  # noqa: E402
+from tone_engine.translator import ToneTranslator  # noqa: E402
+
+
+class ToneAdaptResult(BaseModel):
+    blueprint: SongToneBlueprint
+    acoustic_profile: AcousticProfile | None = None
+    dsp_explanation: dict | None = None
+    preset: TranslatedPreset
+
+
+def retrieve_song_chunks(
+    song_title: str,
+    artist: str = "",
+    device_id: str = "tonelib_gfx",
+    top_k: int = 8,
+    max_web_results: int = 5,
+    max_web_docs: int = 3,
+) -> list[RetrievedChunk]:
+    """Retrieve song rig & recreation chunks using Stage 1 web ingestion + HybridRetriever."""
+    pipeline = ResearchPipeline()
+    planned_queries = build_song_queries(song_title, artist, device_id)
+
+    unique_results: list[WebSearchResult] = []
+    seen_urls: set[str] = set()
+    for q in planned_queries:
+        for res in pipeline.search_fn(q, max_results=max_web_results) or []:
+            if res.url not in seen_urls:
+                seen_urls.add(res.url)
+                unique_results.append(res)
+
+    if unique_results:
+        for doc in pipeline.load_fn(unique_results, max_docs=max_web_docs) or []:
+            pipeline.ingest_document(doc)
+
+    retrieval_query = " ".join(
+        p for p in (artist.strip(), song_title.strip(), "guitar rig amp settings") if p
+    )
+    return pipeline.retriever.search(
+        retrieval_query,
+        top_k=top_k,
+        filters={"document_format": ["web_page", "youtube_transcript"]},
+    )
+
+
+def run_tone_adapt(
+    song_title: str,
+    artist: str = "",
+    section: str = "main",
+    audio_path: str | Path | None = None,
+    start_sec: float | None = None,
+    end_sec: float | None = None,
+    auto_window_sec: float | None = None,
+    device_id: str = "tonelib_gfx",
+    user_pickup: str = "unknown",
+    user_rig: UserRigProfile | None = None,
+    use_rag: bool = True,
+    use_llm: bool = True,
+    rag_fn: Callable[..., list[RetrievedChunk]] | None = None,
+) -> ToneAdaptResult:
+    """Run the full Phase 2 tone adaptation pipeline (RAG -> Blueprint -> DSP Fusion -> Preset)."""
+    chunks: list[RetrievedChunk] = []
+    if use_rag:
+        fetch_fn = rag_fn if rag_fn is not None else retrieve_song_chunks
+        chunks = fetch_fn(song_title=song_title, artist=artist, device_id=device_id)
+
+    blueprint = BlueprintExtractor().extract(
+        song_title=song_title,
+        chunks=chunks,
+        artist=artist,
+        section=section,
+        use_llm=use_llm,
+    )
+
+    acoustic_profile: AcousticProfile | None = None
+    dsp_explanation: dict | None = None
+    if audio_path is not None:
+        acoustic_profile = analyze_audio_file(
+            audio_path,
+            start_sec=start_sec,
+            end_sec=end_sec,
+            auto_window_sec=auto_window_sec,
+        )
+        dsp_explanation = explain_profile(acoustic_profile)
+        blueprint = fuse_blueprint_with_dsp(blueprint, acoustic_profile)
+
+    preset = ToneTranslator().translate(
+        blueprint,
+        device_id=device_id,
+        user_pickup=user_pickup,
+        user_rig=user_rig,
+    )
+
+    return ToneAdaptResult(
+        blueprint=blueprint,
+        acoustic_profile=acoustic_profile,
+        dsp_explanation=dsp_explanation,
+        preset=preset,
+    )

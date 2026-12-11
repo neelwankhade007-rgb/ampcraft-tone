@@ -149,6 +149,21 @@ class HardwareQuirk(BaseModel):
     adjustment_hint: str
 
 
+class OutputMonitoring(str, Enum):
+    UNKNOWN = "unknown"
+    IEM_HEADPHONES = "iem_headphones"
+    STUDIO_MONITORS = "studio_monitors"
+    DESKTOP_SPEAKERS = "desktop_speakers"
+    GUITAR_AMP = "guitar_amp"
+
+
+class UserRigProfile(BaseModel):
+    guitar_name: str = ""
+    pickup_type: str = "unknown"  # "humbucker" | "single_coil" | "p90" | "unknown"
+    output_monitoring: OutputMonitoring = OutputMonitoring.UNKNOWN
+    allow_pickup_sim: bool = False
+
+
 class DeviceProfile(BaseModel):
     device_id: str
     display_name: str

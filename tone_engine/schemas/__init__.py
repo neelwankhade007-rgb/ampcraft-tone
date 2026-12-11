@@ -23,6 +23,8 @@ from .gear import (
     FxType,
     HardwareQuirk,
     KnobSpec,
+    OutputMonitoring,
+    UserRigProfile,
 )
 from .preset import (
     BlockPreset,
@@ -50,8 +52,10 @@ __all__ = [
     "HardwareQuirk",
     "KnobSetting",
     "KnobSpec",
+    "OutputMonitoring",
     "SongToneBlueprint",
     "SpectralProfile",
     "ToneComparison",
     "TranslatedPreset",
+    "UserRigProfile",
 ]

@@ -34,6 +34,7 @@ class TranslatedPreset(BaseModel):
     device_id: str
     device_name: str
     signal_chain: list[BlockPreset] = Field(default_factory=list)
+    rig_notes: list[str] = Field(default_factory=list)
     quirk_notes: list[str] = Field(default_factory=list)
     conflicts: list[str] = Field(default_factory=list)
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)

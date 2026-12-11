@@ -400,7 +400,7 @@
   ],
   "effects": [
     {"id": "splitter", "display_name": "Splitter", "based_on": "Signal Splitter", "slot": "DYNAMICS_FILTER", "fx_type": "splitter", "knobs": [{"name": "Balance", "default_val": 5.0}]},
-    {"id": "noise_reducer", "display_name": "Noise Reducer", "based_on": "Noise Reducer", "slot": "DYNAMICS_FILTER", "fx_type": "noise_gate", "knobs": [{"name": "Threshold", "default_val": 3.0}, {"name": "Decay", "default_val": 4.0}]},
+    {"id": "noise_reducer", "display_name": "Noise Reducer", "based_on": "Noise Reducer", "slot": "DYNAMICS_FILTER", "fx_type": "noise_gate", "knobs": [{"name": "Attack", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0}, {"name": "Mode", "min_val": 0.0, "max_val": 1.0, "default_val": 0.0, "unit": "0=Soft, 1=Hard"}], "notes": "Soft mode (0.0) for crunch/dynamics; Hard mode (1.0) for tight high-gain gating."},
     {"id": "noise_gate", "display_name": "Noise Gate", "based_on": "Hard Noise Gate", "slot": "DYNAMICS_FILTER", "fx_type": "noise_gate", "knobs": [{"name": "Threshold", "default_val": 4.0}, {"name": "Decay", "default_val": 3.0}]},
     {"id": "booster", "display_name": "Booster", "based_on": "Clean Boost", "slot": "DYNAMICS_FILTER", "fx_type": "booster", "knobs": [{"name": "Gain", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
     {"id": "volume", "display_name": "Volume", "based_on": "Volume Pedal", "slot": "DYNAMICS_FILTER", "fx_type": "volume", "knobs": [{"name": "Level", "default_val": 10.0}]},
