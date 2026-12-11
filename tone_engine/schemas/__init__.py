@@ -7,6 +7,12 @@ from .audio import (
     SpectralProfile,
     ToneComparison,
 )
+from .blueprint import (
+    EQIntent,
+    EvidenceItem,
+    FxIntent,
+    SongToneBlueprint,
+)
 from .gear import (
     AmpFamily,
     AmpModelSpec,
@@ -28,12 +34,16 @@ __all__ = [
     "DeviceProfile",
     "DistortionProfile",
     "EQBandEnergy",
+    "EQIntent",
     "EffectsProfile",
+    "EvidenceItem",
+    "FxIntent",
     "FxModelSpec",
     "FxType",
     "GainStage",
     "HardwareQuirk",
     "KnobSpec",
+    "SongToneBlueprint",
     "SpectralProfile",
     "ToneComparison",
 ]
