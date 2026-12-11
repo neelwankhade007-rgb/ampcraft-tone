@@ -1,123 +1,122 @@
+from __future__ import annotations
+
 from tone_engine.schemas.audio import AcousticProfile
 
 
 def explain_profile(profile: AcousticProfile | dict) -> dict:
-    """Turn raw DSP measurements into guitarist-friendly explanations and warnings."""
-    # Accept either an AcousticProfile model or a plain dict
-    data = profile.model_dump(mode="json") if hasattr(profile, "model_dump") else profile
-    eq = data["eq_bands"]
+    """Turn pro-grade DSP measurements into guitarist-friendly explanations and warnings."""
+    prof = AcousticProfile.model_validate(profile) if isinstance(profile, dict) else profile
+    spec = prof.spectral
+    dist = prof.distortion
+    fx = prof.effects
 
     warnings: list[str] = []
 
     # --- 1. Automatic Sanity Warnings ---
-    if eq.get("sub_bass", 0.0) > 0.15:
-        pct = round(eq["sub_bass"] * 100)
+    if spec.raw_sub_bass_ratio > 0.15:
+        pct = round(spec.raw_sub_bass_ratio * 100)
         warnings.append(
             f"Heavy sub-bass ({pct}% below 80 Hz): this looks like a full mix "
             f"(kick/bass) or bass guitar, not an isolated electric guitar."
         )
 
-    if data["duration_sec"] > 30.0:
+    if prof.duration_sec > 30.0 and prof.analysis_window_sec is None:
         warnings.append(
-            f"Long clip ({data['duration_sec']}s): tone may change across song "
-            f"sections (verse/chorus/solo). A 10-15s slice is more accurate."
+            f"Long unwindowed clip ({prof.duration_sec}s): tone may change across song "
+            f"sections (verse/chorus/solo). Use auto_window_sec or a 10-15s slice."
         )
-    elif data["duration_sec"] < 2.0:
+    elif prof.duration_sec < 2.0:
         warnings.append(
-            f"Very short clip ({data['duration_sec']}s): EQ and sustain readings "
+            f"Very short clip ({prof.duration_sec}s): EQ and sustain readings "
             f"may be unstable."
         )
 
-    if data["spectral_rolloff_hz"] > 7500.0:
+    if spec.cab_rolloff_hz > 7500.0 or spec.cab_rolloff_slope_db_per_oct > -6.0:
         warnings.append(
-            f"Very high rolloff ({data['spectral_rolloff_hz']} Hz): sounds like a "
-            f"raw DI guitar without a cabinet or IR."
+            f"Raw DI / uncabbed top end (rolloff {spec.cab_rolloff_hz} Hz, "
+            f"slope {spec.cab_rolloff_slope_db_per_oct} dB/oct): sounds like a raw DI "
+            f"signal without a guitar cabinet or IR."
         )
 
-    # --- 2. Gain Explanation ---
-    stage = data["estimated_gain_stage"]
-    gain_pct = round(data["gain_score"] * 100)
-    dyn = data["env_dynamic_range_db"]
-    kurt = data["kurtosis"]
-    bw = data["spectral_bandwidth_hz"]
+    # --- 2. Gain & Attack Explanation ---
+    stage = dist.estimated_gain_stage.value
+    gain_pct = round(dist.gain_score * 100)
+    tight_pct = round(dist.tightness_score * 100)
+    gain_attack = (
+        f"{stage.replace('_', ' ').capitalize()} ({gain_pct}% gain, {dist.env_dynamic_range_db} dB dyn range, "
+        f"kurtosis {dist.kurtosis}) | Attack: {dist.attack_feel.replace('_', ' ')} ({tight_pct}% tightness) | "
+        f"Clipping: {dist.clipping_character.replace('_', ' ')} (even ratio {dist.even_harmonic_ratio})."
+    )
 
-    if stage == "clean":
-        gain_reason = (
-            f"Clean ({gain_pct}%): wide volume drop between notes ({dyn} dB range) "
-            f"and sharp pick transients (kurtosis {kurt})."
-        )
-    elif stage == "edge_of_breakup":
-        gain_reason = (
-            f"Edge of breakup ({gain_pct}%): moderate dynamics ({dyn} dB range) "
-            f"with light compression on louder picks."
-        )
-    elif stage == "crunch":
-        gain_reason = (
-            f"Crunch ({gain_pct}%): compressed sustain ({dyn} dB range) and "
-            f"noticeable harmonic spread ({bw} Hz bandwidth)."
-        )
-    else:
-        gain_reason = (
-            f"High gain ({gain_pct}%): loudness barely drops between notes "
-            f"({dyn} dB range), heavily flattened waveform (kurtosis {kurt}), "
-            f"and wide overtones ({bw} Hz bandwidth)."
-        )
-
-    # --- 3. EQ & Mid Character Explanation ---
-    # Find the top two strongest guitar bands (ignoring sub_bass/air)
-    core_bands = ["bass", "low_mid", "mid", "high_mid", "treble"]
-    ranked = sorted(core_bands, key=lambda b: eq.get(b, 0.0), reverse=True)
+    # --- 3. EQ & Texture Explanation ---
+    core_bands = ("bass", "low_mid", "mid", "high_mid", "treble")
+    ranked = sorted(core_bands, key=lambda b: spec.eq_bands_db.get(b, -60.0), reverse=True)
     top_1, top_2 = ranked[0], ranked[1]
 
-    scoop = data["mid_scoop_score"]
-    if scoop <= -0.20:
-        mid_feel = "scooped mids"
-    elif scoop >= 0.25:
-        mid_feel = "mid-forward / vocal mids"
+    if spec.mid_scoop_db <= -3.0:
+        mid_feel = f"scooped mids ({spec.mid_scoop_db:+.1f} dB)"
+    elif spec.mid_scoop_db >= 2.5:
+        mid_feel = f"mid-forward ({spec.mid_scoop_db:+.1f} dB)"
     else:
-        mid_feel = "balanced mids"
+        mid_feel = f"balanced mids ({spec.mid_scoop_db:+.1f} dB)"
 
-    eq_reason = (
-        f"Most energy sits in {top_1} ({round(eq[top_1] * 100)}%) and "
-        f"{top_2} ({round(eq[top_2] * 100)}%) with {mid_feel}."
+    eq_texture = (
+        f"Strongest in {top_1} ({spec.eq_bands_db[top_1]:+.1f} dB) and "
+        f"{top_2} ({spec.eq_bands_db[top_2]:+.1f} dB) with {mid_feel}; "
+        f"mud={round(spec.mud_score * 100)}%, bite={round(spec.bite_score * 100)}%."
     )
 
-    # --- 4. Cab & Brightness Explanation ---
-    rolloff = data["spectral_rolloff_hz"]
-    bright = data["brightness_score"]
-    if bright < 0.30:
-        cab_feel = "dark / warm"
-    elif bright < 0.55:
-        cab_feel = "balanced"
-    else:
-        cab_feel = "bright / biting"
-
-    cab_reason = (
-        f"{cab_feel.capitalize()} top end (brightness {round(bright * 100)}%, "
-        f"cab rolls off around {round(rolloff)} Hz)."
+    # --- 4. Cab & Top-End Explanation ---
+    cab_top = (
+        f"Cab rolls off around {round(spec.cab_rolloff_hz)} Hz "
+        f"({spec.cab_rolloff_slope_db_per_oct:.1f} dB/oct slope); "
+        f"brightness={round(prof.brightness_score * 100)}%, fizz={round(spec.fizz_score * 100)}%."
     )
 
-    summary = f"{stage.replace('_', ' ').capitalize()} tone — {cab_feel} top end with {mid_feel}."
+    # --- 5. Space & FX Explanation ---
+    delay_str = (
+        f"delay ~{fx.delay_time_ms} ms (conf {fx.delay_confidence})"
+        if fx.delay_detected
+        else "no rhythmic delay"
+    )
+    mod_str = (
+        f"{fx.modulation_type.replace('_', ' ')} @ {fx.modulation_rate_hz} Hz"
+        if fx.modulation_type != "none"
+        else "no LFO mod"
+    )
+    space_fx = (
+        f"{fx.stereo_feel.replace('_', ' ')} (width {round(fx.stereo_width_score * 100)}%), "
+        f"{fx.space_feel.replace('_', ' ')} (reverb {round(fx.reverb_score * 100)}%), "
+        f"{delay_str}, {mod_str}."
+    )
+
+    summary = (
+        f"{stage.replace('_', ' ').capitalize()} ({dist.attack_feel.replace('_', ' ')}) — "
+        f"{mid_feel}, cab rolloff ~{round(spec.cab_rolloff_hz)} Hz, {fx.space_feel.replace('_', ' ')}."
+    )
 
     return {
         "summary": summary,
         "warnings": warnings,
         "reasons": {
-            "gain": gain_reason,
-            "eq": eq_reason,
-            "cab_brightness": cab_reason,
+            "gain_attack": gain_attack,
+            "eq_texture": eq_texture,
+            "cab_top": cab_top,
+            "space_fx": space_fx,
         },
     }
 
 
 def format_explanation(explanation: dict, title: str = "Tone Report") -> str:
     """Format an explanation dict into a clean, readable terminal block."""
+    reasons = explanation["reasons"]
     lines = [
         f"=== {title} ===",
-        f"Summary : {explanation['summary']}",
-        f"Gain    : {explanation['reasons']['gain']}",
-        f"EQ      : {explanation['reasons']['eq']}",
-        f"Cab/Top : {explanation['reasons']['cab_brightness']}",
+        f"Summary    : {explanation['summary']}",
+        f"Gain/Attack: {reasons['gain_attack']}",
+        f"EQ/Texture : {reasons['eq_texture']}",
+        f"Cab/Top    : {reasons['cab_top']}",
+        f"Space/FX   : {reasons['space_fx']}",
     ]
     if explanation["warnings"]:
         lines.append("Warnings:")
