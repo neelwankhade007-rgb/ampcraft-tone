@@ -24,11 +24,17 @@ from .gear import (
     HardwareQuirk,
     KnobSpec,
 )
+from .preset import (
+    BlockPreset,
+    KnobSetting,
+    TranslatedPreset,
+)
 
 __all__ = [
     "AcousticProfile",
     "AmpFamily",
     "AmpModelSpec",
+    "BlockPreset",
     "CabIRSpec",
     "CabType",
     "DeviceProfile",
@@ -42,8 +48,10 @@ __all__ = [
     "FxType",
     "GainStage",
     "HardwareQuirk",
+    "KnobSetting",
     "KnobSpec",
     "SongToneBlueprint",
     "SpectralProfile",
     "ToneComparison",
+    "TranslatedPreset",
 ]
