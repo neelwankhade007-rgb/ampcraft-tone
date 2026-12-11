@@ -112,6 +112,11 @@ def compare_profiles(
         )
 
     for band in _CORE_EQ_BANDS:
+        if band == "air" and max(
+            t_prof.spectral.eq_bands_db.get("air", -60.0),
+            c_prof.spectral.eq_bands_db.get("air", -60.0),
+        ) <= -22.0:
+            continue
         delta_db = band_deltas_db[band]
         name, freq_range = _BAND_LABELS[band]
         if delta_db >= EQ_DB_THRESHOLD:

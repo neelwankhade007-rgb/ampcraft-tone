@@ -1,0 +1,498 @@
+{
+  "device_id": "tonelib_gfx",
+  "display_name": "ToneLib GFX",
+  "category": "amp_sim_plugin",
+  "chain_mode": "flexible",
+  "signal_chain_slots": [
+    "DYNAMICS_FILTER",
+    "DRIVE",
+    "AMP",
+    "CAB_IR",
+    "MOD_SFX",
+    "DELAY",
+    "REVERB"
+  ],
+  "supports_custom_ir": true,
+  "amps": [
+    {
+      "id": "rndl_lynch",
+      "display_name": "Rndl Lynch",
+      "based_on": "Randall RM100LB Lynch Box",
+      "family": "randall",
+      "gain_range": [0.35, 0.92],
+      "default_eq_character": "tight_high_gain_mid_focused",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "rndl_t2",
+      "display_name": "Rndl T2",
+      "based_on": "Randall T2",
+      "family": "randall",
+      "gain_range": [0.45, 0.96],
+      "default_eq_character": "modern_tight_scooped",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 4.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5}
+      ]
+    },
+    {
+      "id": "rndl_warchief",
+      "display_name": "Rndl Warchief",
+      "based_on": "Randall Warhead 300W",
+      "family": "randall",
+      "gain_range": [0.50, 0.98],
+      "default_eq_character": "aggressive_solid_state_scooped",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 3.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5}
+      ]
+    },
+    {
+      "id": "jc_clean",
+      "display_name": "Jc Clean",
+      "based_on": "Roland JC-120 Jazz Chorus",
+      "family": "roland_jc",
+      "gain_range": [0.02, 0.25],
+      "default_eq_character": "pristine_bright_clean",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 2.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "fd_deluxe",
+      "display_name": "Fd Deluxe",
+      "based_on": "Fender '65 Deluxe Reverb",
+      "family": "fender_blackface",
+      "gain_range": [0.05, 0.50],
+      "default_eq_character": "warm_scooped_spanky_clean",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 3.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "fd_twin",
+      "display_name": "Fd Twin",
+      "based_on": "Fender '65 Twin Reverb",
+      "family": "fender_blackface",
+      "gain_range": [0.02, 0.35],
+      "default_eq_character": "high_headroom_glassy_clean",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 3.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0}
+      ]
+    },
+    {
+      "id": "fd_bassman",
+      "display_name": "Fd Bassman",
+      "based_on": "Fender '59 Bassman",
+      "family": "fender_tweed",
+      "gain_range": [0.10, 0.62],
+      "default_eq_character": "fat_tweed_low_mid_breakup",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "vx_ac15",
+      "display_name": "Vx Ac15",
+      "based_on": "Vox AC15",
+      "family": "vox_ac",
+      "gain_range": [0.12, 0.60],
+      "default_eq_character": "chimey_mid_rich_class_a",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "vx_ac30",
+      "display_name": "Vx Ac30",
+      "based_on": "Vox AC30",
+      "family": "vox_ac",
+      "gain_range": [0.10, 0.65],
+      "default_eq_character": "chimey_upper_mid_jangle",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "vx_ac30tb",
+      "display_name": "Vx Ac30Tb",
+      "based_on": "Vox AC30 Top Boost Channel",
+      "family": "vox_ac",
+      "gain_range": [0.18, 0.72],
+      "default_eq_character": "bright_cutting_top_boost",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "ms_plexi",
+      "display_name": "Ms Plexi",
+      "based_on": "Marshall 1959 Plexi",
+      "family": "marshall_plexi",
+      "gain_range": [0.20, 0.78],
+      "default_eq_character": "classic_british_crunch_upper_mid",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0}
+      ]
+    },
+    {
+      "id": "ms_jtm45",
+      "display_name": "Ms JTM45",
+      "based_on": "Marshall JTM45",
+      "family": "marshall_plexi",
+      "gain_range": [0.15, 0.68],
+      "default_eq_character": "warm_vintage_british_sag",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    },
+    {
+      "id": "ms_jcm800",
+      "display_name": "Ms JCM800",
+      "based_on": "Marshall JCM-800",
+      "family": "marshall_jcm",
+      "gain_range": [0.30, 0.85],
+      "default_eq_character": "punchy_80s_rock_mid_bite",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "ms_jcm900",
+      "display_name": "Ms JCM900",
+      "based_on": "Marshall JCM-900",
+      "family": "marshall_jcm",
+      "gain_range": [0.35, 0.88],
+      "default_eq_character": "bright_tight_90s_hard_rock",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 6.8},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.2},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "ms_jcm2000",
+      "display_name": "Ms JCM2000",
+      "based_on": "Marshall JCM-2000",
+      "family": "marshall_jcm",
+      "gain_range": [0.35, 0.92],
+      "default_eq_character": "modern_british_high_gain",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "org_crush",
+      "display_name": "Org Crush",
+      "based_on": "Orange Crush CR120H",
+      "family": "orange",
+      "gain_range": [0.25, 0.85],
+      "default_eq_character": "thick_low_mid_fuzzy_grit",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "dmb_drive",
+      "display_name": "Dmb Drive",
+      "based_on": "Dumble Overdrive Special",
+      "family": "dumble",
+      "gain_range": [0.15, 0.72],
+      "default_eq_character": "smooth_vocal_mid_bloom",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "mesa_rect",
+      "display_name": "Mesa Rect",
+      "based_on": "Mesa Boogie Dual Rectifier",
+      "family": "mesa_rectifier",
+      "gain_range": [0.40, 0.96],
+      "default_eq_character": "thick_scooped_low_end_modern_metal",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 4.5},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5}
+      ]
+    },
+    {
+      "id": "slo_100",
+      "display_name": "Slo 100",
+      "based_on": "Soldano SLO-100",
+      "family": "soldano_slo",
+      "gain_range": [0.38, 0.94],
+      "default_eq_character": "singing_compressed_lead_high_gain",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5}
+      ]
+    },
+    {
+      "id": "bg_ecstacy",
+      "display_name": "Bg Ecstacy",
+      "based_on": "Bogner Ecstasy",
+      "family": "bogner",
+      "gain_range": [0.30, 0.90],
+      "default_eq_character": "chewy_hot_rodded_british_high_gain",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 6.8},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.8},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0}
+      ]
+    },
+    {
+      "id": "dz_herbert",
+      "display_name": "Dz Herbert",
+      "based_on": "Diezel Herbert",
+      "family": "diezel",
+      "gain_range": [0.42, 0.97],
+      "default_eq_character": "tight_surgical_ultra_high_gain",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 7.2},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 6.2},
+        {"name": "Presence", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 5.5}
+      ]
+    },
+    {
+      "id": "bass_svt",
+      "display_name": "Bass SVT",
+      "based_on": "Ampeg SVT",
+      "family": "bass_svt",
+      "gain_range": [0.05, 0.55],
+      "default_eq_character": "deep_punchy_bass_amp",
+      "knobs": [
+        {"name": "Gain", "min_val": 0.0, "max_val": 10.0, "default_val": 4.0},
+        {"name": "Bass", "min_val": 0.0, "max_val": 10.0, "default_val": 6.0},
+        {"name": "Mid", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Treble", "min_val": 0.0, "max_val": 10.0, "default_val": 5.0},
+        {"name": "Master", "min_val": 0.0, "max_val": 10.0, "default_val": 6.5}
+      ]
+    }
+  ],
+  "cabs": [
+    {"id": "hd_marshall_1960a", "display_name": "Marshall 1960A (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_t75", "brightness": "bright_cutting", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_marshall_1960b", "display_name": "Marshall 1960b (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_t75", "brightness": "tight_balanced", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_marshall_jcm2000", "display_name": "Marshall JCM2000 (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_t75", "brightness": "modern_british", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_peavey_5150", "display_name": "Peavey 5150 (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_modern", "brightness": "aggressive_high_gain", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_mesa_rectifier", "display_name": "Mesa Rectifier (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_v30", "brightness": "aggressive_upper_mid", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_orange_ppc", "display_name": "Orange PPC (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_v30", "brightness": "thick_low_mid", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_bogner_ecstasy", "display_name": "Bogner Ecstasy (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_v30", "brightness": "chewy_upper_mid", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_bogner_uberkab", "display_name": "Bogner Uberkab (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_modern", "brightness": "tight_modern_metal", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_soldano_slant", "display_name": "Soldano Slant (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_modern", "brightness": "focused_lead_bite", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_engl_pro", "display_name": "Engl Pro (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_v30", "brightness": "tight_surgical_mid", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_krank_rev1", "display_name": "Krank Rev1 (2x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "2x12_v30", "brightness": "punchy_tight_2x12", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_matchless_dc30", "display_name": "Matchless DC30 (2x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "2x12_open", "brightness": "chimey_boutique", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_hiwatt_fane", "display_name": "Hiwatt Fane (4x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "4x12_greenback", "brightness": "clean_headroom_punch", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_mesa_mk3", "display_name": "Mesa Boogie Mk3 (1x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "1x12_closed", "brightness": "focused_mid_compact", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_fender_deluxe_rev", "display_name": "Fender Deluxe Rev (1x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "1x12_open", "brightness": "bright_spanky_open", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_fender_twin_rev", "display_name": "Fender Twin Rev (2x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "2x12_open", "brightness": "glassy_high_headroom", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_fender_bassman", "display_name": "Fender Bassman (2x15\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "2x15_open", "brightness": "warm_big_low_end", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+    {"id": "hd_vox_ac30", "display_name": "Vox AC30 (2x12\")", "module": "Guitar Cab HD / Guitar IRs Cab", "cab_type": "2x12_open", "brightness": "chimey_british_open", "notes": "Available in both Guitar Cab HD and Guitar IRs Cab"},
+
+    {"id": "bass_markbass_1x12", "display_name": "Markbass combo (1x12\")", "module": "Bass IRs Cab", "cab_type": "bass_cab", "brightness": "punchy_modern_bass"},
+    {"id": "bass_ampeg_b15", "display_name": "Ampeg B-15 combo (1x15\")", "module": "Bass IRs Cab", "cab_type": "bass_cab", "brightness": "warm_vintage_bass"},
+    {"id": "bass_fender_bassman_2x15", "display_name": "Fender Bassman (2x15\")", "module": "Bass IRs Cab", "cab_type": "bass_cab", "brightness": "fat_round_bass"},
+    {"id": "bass_hartke_45xl", "display_name": "Hartke 4.5XL (4x10\")", "module": "Bass IRs Cab", "cab_type": "bass_cab", "brightness": "snappy_articulate_bass"},
+    {"id": "bass_ampeg_svt_810e", "display_name": "Ampeg SVT 810e (8x10\")", "module": "Bass IRs Cab", "cab_type": "bass_cab", "brightness": "classic_rock_bass"},
+
+    {"id": "sim_1x8_tweed", "display_name": "1x8\" Small Tweed", "module": "Cab Sim", "cab_type": "1x8_tweed", "brightness": "boxy_vintage_tweed"},
+    {"id": "sim_1x12_us_delux", "display_name": "1x12\" US Delux", "module": "Cab Sim", "cab_type": "1x12_open", "brightness": "bright_american_combo"},
+    {"id": "sim_4x10_tweed_p10r", "display_name": "4x10\" Tweed P10r", "module": "Cab Sim", "cab_type": "4x10_tweed", "brightness": "snappy_tweed_4x10"},
+    {"id": "sim_2x10_vibrolux", "display_name": "2x10\" Vibrolux", "module": "Cab Sim", "cab_type": "2x10_open", "brightness": "crisp_fender_2x10"},
+    {"id": "sim_2x12_blackface", "display_name": "2x12\" Blackface", "module": "Cab Sim", "cab_type": "2x12_open", "brightness": "glassy_blackface_2x12"},
+    {"id": "sim_1x12_blue_bell", "display_name": "1x12\" Blue Bell", "module": "Cab Sim", "cab_type": "1x12_open", "brightness": "chimey_alnico_blue"},
+    {"id": "sim_2x12_silver_bell", "display_name": "2x12\" Silver Bell", "module": "Cab Sim", "cab_type": "2x12_open", "brightness": "balanced_british_chime"},
+    {"id": "sim_2x12_uk_blackback", "display_name": "2x12\" UK Blackback", "module": "Cab Sim", "cab_type": "2x12_v30", "brightness": "warm_british_2x12"},
+    {"id": "sim_4x12_bluegrill", "display_name": "4x12\" Bluegrill", "module": "Cab Sim", "cab_type": "4x12_greenback", "brightness": "vintage_warm_4x12"},
+    {"id": "sim_4x12_greenback", "display_name": "4x12\" Greenback", "module": "Cab Sim", "cab_type": "4x12_greenback", "brightness": "warm_vintage_mid"},
+    {"id": "sim_4x12_1960_t75", "display_name": "4x12\" 1960 T75", "module": "Cab Sim", "cab_type": "4x12_t75", "brightness": "bright_scooped_80s"},
+    {"id": "sim_4x12_cali_v30", "display_name": "4x12\" Cali v30", "module": "Cab Sim", "cab_type": "4x12_v30", "brightness": "aggressive_upper_mid"},
+
+    {"id": "custom_ir_loader", "display_name": "Custom IR Loader", "module": "IR Processor", "cab_type": "custom_ir", "brightness": "balanced", "is_user_slot": true, "notes": "Loads custom third-party .wav impulse responses"}
+  ],
+  "effects": [
+    {"id": "splitter", "display_name": "Splitter", "based_on": "Signal Splitter", "slot": "DYNAMICS_FILTER", "fx_type": "splitter", "knobs": [{"name": "Balance", "default_val": 5.0}]},
+    {"id": "noise_reducer", "display_name": "Noise Reducer", "based_on": "Noise Reducer", "slot": "DYNAMICS_FILTER", "fx_type": "noise_gate", "knobs": [{"name": "Threshold", "default_val": 3.0}, {"name": "Decay", "default_val": 4.0}]},
+    {"id": "noise_gate", "display_name": "Noise Gate", "based_on": "Hard Noise Gate", "slot": "DYNAMICS_FILTER", "fx_type": "noise_gate", "knobs": [{"name": "Threshold", "default_val": 4.0}, {"name": "Decay", "default_val": 3.0}]},
+    {"id": "booster", "display_name": "Booster", "based_on": "Clean Boost", "slot": "DYNAMICS_FILTER", "fx_type": "booster", "knobs": [{"name": "Gain", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
+    {"id": "volume", "display_name": "Volume", "based_on": "Volume Pedal", "slot": "DYNAMICS_FILTER", "fx_type": "volume", "knobs": [{"name": "Level", "default_val": 10.0}]},
+    {"id": "studio_eq", "display_name": "Studio EQ", "based_on": "MXR M108S Ten Band EQ", "slot": "DYNAMICS_FILTER", "fx_type": "eq_graphic", "knobs": [{"name": "31Hz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "62Hz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "125Hz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "250Hz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "500Hz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "1kHz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "2kHz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "4kHz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "8kHz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}, {"name": "16kHz", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "dB"}]},
+    {"id": "guitar_eq", "display_name": "Guitar EQ", "based_on": "BOSS GE-7 EQ", "slot": "DYNAMICS_FILTER", "fx_type": "eq_graphic", "knobs": [{"name": "100Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "200Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "400Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "800Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "1.6kHz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "3.2kHz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "6.4kHz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}]},
+    {"id": "bass_eq", "display_name": "Bass EQ", "based_on": "BOSS GEB-7 Bass EQ", "slot": "DYNAMICS_FILTER", "fx_type": "eq_graphic", "knobs": [{"name": "50Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "120Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "400Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "500Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "800Hz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "4.5kHz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}, {"name": "10kHz", "min_val": -15.0, "max_val": 15.0, "default_val": 0.0, "unit": "dB"}]},
+    {"id": "doubler", "display_name": "Doubler", "based_on": "Stereo Double Tracker", "slot": "DYNAMICS_FILTER", "fx_type": "doubler", "knobs": [{"name": "Width", "default_val": 6.0}, {"name": "Delay", "default_val": 4.0}]},
+    {"id": "compressor", "display_name": "Compressor", "based_on": "Stompbox Compressor", "slot": "DYNAMICS_FILTER", "fx_type": "compressor", "knobs": [{"name": "Sustain", "default_val": 5.0}, {"name": "Level", "default_val": 5.0}]},
+    {"id": "rack_comp", "display_name": "Rack Comp", "based_on": "Studio Rack Compressor", "slot": "DYNAMICS_FILTER", "fx_type": "compressor", "knobs": [{"name": "Threshold", "default_val": 5.0}, {"name": "Ratio", "default_val": 4.0}, {"name": "Attack", "default_val": 4.0}, {"name": "Release", "default_val": 5.0}]},
+    {"id": "acoustic", "display_name": "Acoustic", "based_on": "Acoustic Guitar Simulator", "slot": "DYNAMICS_FILTER", "fx_type": "acoustic_sim", "knobs": [{"name": "Body", "default_val": 5.0}, {"name": "Top", "default_val": 5.0}]},
+    {"id": "wah_pedal", "display_name": "Wah Pedal", "based_on": "Vox V847/V848", "slot": "DYNAMICS_FILTER", "fx_type": "wah", "knobs": [{"name": "Position", "default_val": 5.0}]},
+    {"id": "auto_wah", "display_name": "Auto Wah", "based_on": "Vox V847/V848", "slot": "DYNAMICS_FILTER", "fx_type": "auto_wah", "knobs": [{"name": "Sensitivity", "default_val": 5.0}, {"name": "Range", "default_val": 5.0}]},
+    {"id": "pickup_mode", "display_name": "Pickup Mode", "based_on": "Pickup Converter", "slot": "DYNAMICS_FILTER", "fx_type": "pickup_sim", "knobs": [{"name": "Level", "default_val": 5.0}, {"name": "Tone", "default_val": 5.0}]},
+
+    {"id": "t_scream", "display_name": "T-Scream", "based_on": "Ibanez TS808 Tube Screamer", "slot": "DRIVE", "fx_type": "tubescreamer", "knobs": [{"name": "Drive", "default_val": 1.5}, {"name": "Tone", "default_val": 6.0}, {"name": "Level", "default_val": 8.0}]},
+    {"id": "r_dist", "display_name": "R-Dist", "based_on": "Pro Co RAT", "slot": "DRIVE", "fx_type": "distortion_rat", "knobs": [{"name": "Distortion", "default_val": 5.0}, {"name": "Filter", "default_val": 5.0}, {"name": "Volume", "default_val": 6.0}]},
+    {"id": "dist_one", "display_name": "Dist One", "based_on": "BOSS DS-1", "slot": "DRIVE", "fx_type": "distortion_ds1", "knobs": [{"name": "Dist", "default_val": 5.5}, {"name": "Tone", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
+    {"id": "super_od", "display_name": "Super OD", "based_on": "BOSS SD-1", "slot": "DRIVE", "fx_type": "overdrive", "knobs": [{"name": "Drive", "default_val": 4.0}, {"name": "Tone", "default_val": 5.5}, {"name": "Level", "default_val": 7.0}]},
+    {"id": "metal_ds", "display_name": "Metal DS", "based_on": "BOSS MT-2", "slot": "DRIVE", "fx_type": "distortion_metal", "knobs": [{"name": "Dist", "default_val": 6.5}, {"name": "Low", "default_val": 5.0}, {"name": "Mid", "default_val": 4.5}, {"name": "High", "default_val": 5.5}]},
+    {"id": "cent_od", "display_name": "Cent OD", "based_on": "Klon Centaur", "slot": "DRIVE", "fx_type": "klon_boost", "knobs": [{"name": "Gain", "default_val": 2.5}, {"name": "Treble", "default_val": 5.5}, {"name": "Output", "default_val": 7.0}]},
+    {"id": "fuzz_smile", "display_name": "Fuzz Smile", "based_on": "Arbiter FuzzFace", "slot": "DRIVE", "fx_type": "fuzz", "knobs": [{"name": "Fuzz", "default_val": 6.5}, {"name": "Volume", "default_val": 6.0}]},
+    {"id": "b_scream", "display_name": "B-Scream", "based_on": "EHX Screaming Bird", "slot": "DRIVE", "fx_type": "treble_boost", "knobs": [{"name": "Boost", "default_val": 5.5}]},
+    {"id": "octa_fuzz", "display_name": "Octa Fuzz", "based_on": "Octave Fuzz", "slot": "DRIVE", "fx_type": "octave_fuzz", "knobs": [{"name": "Fuzz", "default_val": 6.0}, {"name": "Tone", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
+    {"id": "bass_drive", "display_name": "Bass Drive", "based_on": "Bass Overdrive", "slot": "DRIVE", "fx_type": "bass_drive", "knobs": [{"name": "Drive", "default_val": 4.5}, {"name": "Blend", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
+    {"id": "tube_warmth", "display_name": "Tube Warmth", "based_on": "Tube Saturator", "slot": "DRIVE", "fx_type": "tube_warmth", "knobs": [{"name": "Drive", "default_val": 4.0}, {"name": "Tone", "default_val": 5.0}, {"name": "Level", "default_val": 6.0}]},
+
+    {"id": "chorus_classic", "display_name": "Chorus Classic", "based_on": "Classic Analog Chorus", "slot": "MOD_SFX", "fx_type": "chorus", "knobs": [{"name": "Rate", "default_val": 4.0}, {"name": "Depth", "default_val": 5.0}, {"name": "Mix", "default_val": 4.0}]},
+    {"id": "vibe", "display_name": "Vibe", "based_on": "MXR Uni-Vibe M68", "slot": "MOD_SFX", "fx_type": "vibe", "knobs": [{"name": "Speed", "default_val": 4.5}, {"name": "Depth", "default_val": 5.5}, {"name": "Level", "default_val": 5.0}]},
+    {"id": "phaser", "display_name": "Phaser", "based_on": "BOSS PH-3 / MXR Phase 90 / 100", "slot": "MOD_SFX", "fx_type": "phaser", "knobs": [{"name": "Rate", "default_val": 4.0}, {"name": "Depth", "default_val": 5.0}]},
+    {"id": "ringmod", "display_name": "RingMod", "based_on": "Ring Modulator", "slot": "MOD_SFX", "fx_type": "ring_mod", "knobs": [{"name": "Freq", "default_val": 5.0}, {"name": "Mix", "default_val": 4.0}]},
+    {"id": "octave", "display_name": "Octave", "based_on": "Analog Octave Divider", "slot": "MOD_SFX", "fx_type": "octave", "knobs": [{"name": "Oct1", "default_val": 5.0}, {"name": "Oct2", "default_val": 3.0}, {"name": "Dry", "default_val": 7.0}]},
+    {"id": "phase_shift", "display_name": "Phase Shift", "based_on": "Multi-Stage Phaser", "slot": "MOD_SFX", "fx_type": "phaser", "knobs": [{"name": "Rate", "default_val": 4.0}, {"name": "Resonance", "default_val": 5.0}]},
+    {"id": "chorus_st", "display_name": "Chorus St", "based_on": "Stereo Chorus", "slot": "MOD_SFX", "fx_type": "chorus", "knobs": [{"name": "Rate", "default_val": 3.5}, {"name": "Depth", "default_val": 5.0}, {"name": "Mix", "default_val": 4.5}]},
+    {"id": "bi_chorus", "display_name": "Bi-Chorus", "based_on": "AnalogMan Bi-Chorus", "slot": "MOD_SFX", "fx_type": "chorus", "knobs": [{"name": "Rate1", "default_val": 3.5}, {"name": "Depth1", "default_val": 5.0}, {"name": "Rate2", "default_val": 5.5}, {"name": "Depth2", "default_val": 4.0}]},
+    {"id": "multi_tap_chorus", "display_name": "Multi-Tap Chorus", "based_on": "Multi-Voice Ensemble Chorus", "slot": "MOD_SFX", "fx_type": "chorus", "knobs": [{"name": "Rate", "default_val": 3.5}, {"name": "Depth", "default_val": 5.5}, {"name": "Mix", "default_val": 4.5}]},
+    {"id": "vib_delay", "display_name": "Vib Delay", "based_on": "Vibrato Delay", "slot": "MOD_SFX", "fx_type": "vibrato_delay", "knobs": [{"name": "Time", "default_val": 4.0}, {"name": "Mod", "default_val": 5.0}, {"name": "Mix", "default_val": 4.0}]},
+    {"id": "flanger", "display_name": "Flanger", "based_on": "MXR M-117R", "slot": "MOD_SFX", "fx_type": "flanger", "knobs": [{"name": "Manual", "default_val": 5.0}, {"name": "Width", "default_val": 5.0}, {"name": "Speed", "default_val": 4.0}, {"name": "Regen", "default_val": 4.5}]},
+    {"id": "tremolo", "display_name": "Tremolo", "based_on": "Optical Tremolo", "slot": "MOD_SFX", "fx_type": "tremolo", "knobs": [{"name": "Rate", "default_val": 5.0}, {"name": "Depth", "default_val": 5.5}]},
+    {"id": "rotary", "display_name": "Rotary", "based_on": "Leslie Rotary Speaker", "slot": "MOD_SFX", "fx_type": "rotary", "knobs": [{"name": "Speed", "default_val": 4.5}, {"name": "Depth", "default_val": 5.0}]},
+    {"id": "pitch_shift", "display_name": "Pitch Shift", "based_on": "Polyphonic Pitch Shifter", "slot": "MOD_SFX", "fx_type": "pitch_shift", "knobs": [{"name": "Pitch", "min_val": -12.0, "max_val": 12.0, "default_val": 0.0, "unit": "st"}, {"name": "Mix", "default_val": 5.0}]},
+    {"id": "filtron", "display_name": "Filtron", "based_on": "Envelope Filter", "slot": "MOD_SFX", "fx_type": "filter_fx", "knobs": [{"name": "Cutoff", "default_val": 5.0}, {"name": "Resonance", "default_val": 5.0}]},
+    {"id": "talksyn", "display_name": "TalkSyn", "based_on": "Talk Box / Vowel Filter", "slot": "MOD_SFX", "fx_type": "talk_box", "knobs": [{"name": "Vowel", "default_val": 5.0}, {"name": "Mix", "default_val": 5.0}]},
+    {"id": "duophase", "display_name": "DuoPhase", "based_on": "Dual Bi-Phase", "slot": "MOD_SFX", "fx_type": "phaser", "knobs": [{"name": "RateA", "default_val": 3.5}, {"name": "RateB", "default_val": 5.5}, {"name": "Depth", "default_val": 5.0}]},
+
+    {"id": "analog_dly", "display_name": "Analog Dly", "based_on": "Bucket-Brigade Analog Delay", "slot": "DELAY", "fx_type": "delay_analog", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Feedback", "default_val": 3.5}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "tape_echo", "display_name": "Tape Echo", "based_on": "Vintage Tape Echo", "slot": "DELAY", "fx_type": "delay_tape", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Repeat", "default_val": 4.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "moddly", "display_name": "ModDly", "based_on": "Modulated Digital Delay", "slot": "DELAY", "fx_type": "delay_modulated", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Feedback", "default_val": 4.0}, {"name": "Mod", "default_val": 4.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "sweepdly", "display_name": "SweepDly", "based_on": "Korg SDD-3000", "slot": "DELAY", "fx_type": "delay_modulated", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Feedback", "default_val": 4.0}, {"name": "Mod", "default_val": 4.5}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "stereodly", "display_name": "StereoDly", "based_on": "Stereo Ping-Pong Delay", "slot": "DELAY", "fx_type": "delay_stereo", "knobs": [{"name": "TimeL", "default_val": 4.0}, {"name": "TimeR", "default_val": 5.5}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "reversedly", "display_name": "ReverseDly", "based_on": "Reverse Delay", "slot": "DELAY", "fx_type": "delay_reverse", "knobs": [{"name": "Time", "default_val": 5.0}, {"name": "Feedback", "default_val": 3.5}, {"name": "Mix", "default_val": 4.0}]},
+    {"id": "crossdly", "display_name": "CrossDly", "based_on": "Cross-Feedback Stereo Delay", "slot": "DELAY", "fx_type": "delay_stereo", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Feedback", "default_val": 4.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "rhythmdly", "display_name": "RhythmDly", "based_on": "Dotted-Eighth Rhythmic Delay", "slot": "DELAY", "fx_type": "delay_rhythmic", "knobs": [{"name": "Time", "default_val": 4.0}, {"name": "Feedback", "default_val": 4.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "twotapdly", "display_name": "TwoTapDly", "based_on": "Dual-Tap Digital Delay", "slot": "DELAY", "fx_type": "delay_digital", "knobs": [{"name": "Tap1", "default_val": 3.5}, {"name": "Tap2", "default_val": 5.5}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "multiheaddly", "display_name": "MultiHeadDly", "based_on": "Multi-Head Tape Echo", "slot": "DELAY", "fx_type": "delay_tape", "knobs": [{"name": "Time", "default_val": 4.5}, {"name": "Feedback", "default_val": 4.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "holddly", "display_name": "HoldDly", "based_on": "Digital Hold / Freeze Delay", "slot": "DELAY", "fx_type": "delay_hold", "knobs": [{"name": "Time", "default_val": 5.0}, {"name": "Mix", "default_val": 4.0}]},
+
+    {"id": "spring_rvb", "display_name": "Spring Rvb", "based_on": "Amp Spring Reverb Tank", "slot": "REVERB", "fx_type": "reverb_spring", "knobs": [{"name": "Decay", "default_val": 4.0}, {"name": "Tone", "default_val": 5.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "bounce_rvb", "display_name": "Bounce Rvb", "based_on": "Bouncing Early-Reflection Reverb", "slot": "REVERB", "fx_type": "reverb_special", "knobs": [{"name": "Decay", "default_val": 4.5}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "canyon_rvb", "display_name": "Canyon Rvb", "based_on": "Long Canyon Ambient Reverb", "slot": "REVERB", "fx_type": "reverb_hall", "knobs": [{"name": "Decay", "default_val": 6.5}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "chamber_rvb", "display_name": "Chamber Rvb", "based_on": "Acoustic Echo Chamber", "slot": "REVERB", "fx_type": "reverb_chamber", "knobs": [{"name": "Decay", "default_val": 5.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "garage_rvb", "display_name": "Garage Rvb", "based_on": "Live Garage Room Reverb", "slot": "REVERB", "fx_type": "reverb_room", "knobs": [{"name": "Decay", "default_val": 3.5}, {"name": "Mix", "default_val": 2.5}]},
+    {"id": "hall_rvb", "display_name": "Hall Rvb", "based_on": "Concert Hall Reverb", "slot": "REVERB", "fx_type": "reverb_hall", "knobs": [{"name": "Decay", "default_val": 6.0}, {"name": "Tone", "default_val": 5.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "plate_rvb", "display_name": "Plate Rvb", "based_on": "Studio Plate Reverb", "slot": "REVERB", "fx_type": "reverb_plate", "knobs": [{"name": "Decay", "default_val": 5.0}, {"name": "Damping", "default_val": 5.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "room_rvb", "display_name": "Room Rvb", "based_on": "Studio Room Reverb", "slot": "REVERB", "fx_type": "reverb_room", "knobs": [{"name": "Decay", "default_val": 3.5}, {"name": "Mix", "default_val": 2.5}]},
+    {"id": "slap_rvb", "display_name": "Slap Rvb", "based_on": "Slapback Ambience Reverb", "slot": "REVERB", "fx_type": "reverb_room", "knobs": [{"name": "Decay", "default_val": 2.5}, {"name": "Mix", "default_val": 2.5}]},
+    {"id": "studio_rvb", "display_name": "Studio Rvb", "based_on": "Tight Studio Ambience", "slot": "REVERB", "fx_type": "reverb_room", "knobs": [{"name": "Decay", "default_val": 3.5}, {"name": "Mix", "default_val": 2.5}]},
+    {"id": "arena_rvb", "display_name": "Arena Rvb", "based_on": "Large Arena Reverb", "slot": "REVERB", "fx_type": "reverb_hall", "knobs": [{"name": "Decay", "default_val": 7.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "gate_rvb", "display_name": "Gate Rvb", "based_on": "80s Gated Reverb", "slot": "REVERB", "fx_type": "reverb_gated", "knobs": [{"name": "Decay", "default_val": 4.0}, {"name": "Gate", "default_val": 5.0}, {"name": "Mix", "default_val": 3.5}]},
+    {"id": "hd_room_rvb", "display_name": "HD Room Rvb", "based_on": "High-Definition Room Reverb", "slot": "REVERB", "fx_type": "reverb_room", "knobs": [{"name": "Decay", "default_val": 4.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "hd_chamber_rvb", "display_name": "HD Chamber Rvb", "based_on": "High-Definition Chamber Reverb", "slot": "REVERB", "fx_type": "reverb_chamber", "knobs": [{"name": "Decay", "default_val": 5.0}, {"name": "Mix", "default_val": 3.0}]},
+    {"id": "hd_hall_rvb", "display_name": "HD Hall Rvb", "based_on": "High-Definition Hall Reverb", "slot": "REVERB", "fx_type": "reverb_hall", "knobs": [{"name": "Decay", "default_val": 6.0}, {"name": "Mix", "default_val": 3.0}]}
+  ],
+  "quirks": [
+    {
+      "code": "flexible_post_eq_stacking",
+      "description": "Flexible signal chain allows placing Studio EQ (10-band) or Guitar EQ (7-band) after the amp/cab block alongside pre-amp drive pedals.",
+      "adjustment_hint": "Use T-Scream or Super OD before the amp for tightness, and Studio EQ after the amp/cab for exact dB curve matching."
+    },
+    {
+      "code": "doubler_stereo_width",
+      "description": "Built-in Doubler block emulates double-tracked stereo rhythm guitars from a single mono guitar input.",
+      "adjustment_hint": "Enable Doubler when target stereo_width_score is wide (> 0.5) and current rig is mono."
+    },
+    {
+      "code": "pickup_mode_compensation",
+      "description": "Pickup Mode utility can convert single-coil brightness/thinness toward humbucker weight or vice versa.",
+      "adjustment_hint": "Engage Pickup Mode before the drive/amp when guitar pickup voicing differs strongly from target."
+    },
+    {
+      "code": "custom_ir_governs_rolloff",
+      "description": "IR Processor loads third-party .wav IRs which strongly dictate cab_rolloff_hz and upper-mid fizz.",
+      "adjustment_hint": "If cab_rolloff_delta_hz exceeds 600 Hz, swap or adjust the IR / mic position in IR Processor before over-correcting with EQ."
+    }
+  ]
+}
