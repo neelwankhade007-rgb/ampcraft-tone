@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from tone_engine.blueprint.fusion import NEUTRAL_GUITAR_CAB_DB
 from tone_engine.gear import GearRegistry
 from tone_engine.schemas.audio import GainStage
 from tone_engine.schemas.blueprint import FxIntent, SongToneBlueprint
@@ -212,9 +213,18 @@ class ToneTranslator:
         self,
         device: DeviceProfile,
         fx_type: FxType,
+        notes: str = "",
     ) -> tuple[FxModelSpec | None, bool]:
         exact = self.registry.find_effects(device.device_id, fx_type=fx_type)
         if exact:
+            if fx_type == FxType.REVERB_HALL:
+                notes_lower = notes.lower()
+                if "ambient" not in notes_lower and "canyon" not in notes_lower:
+                    preferred = next(
+                        (fx for fx in exact if fx.id in ("hd_hall_rvb", "hall_rvb")),
+                        exact[0],
+                    )
+                    return preferred, False
             return exact[0], False
 
         prefix = fx_type.value.split("_")[0] + "_"
@@ -223,6 +233,34 @@ class ToneTranslator:
                 return fx, True
 
         return None, False
+
+    @staticmethod
+    def _build_tighten_boost_knobs(fx_spec: FxModelSpec, source: str) -> list[KnobSetting]:
+        knobs: list[KnobSetting] = []
+        for spec in fx_spec.knobs:
+            k_lower = spec.name.lower()
+            span = spec.max_val - spec.min_val
+            if k_lower in ("drive", "gain"):
+                val = _clamp_round(spec.min_val + 0.12 * span, spec.min_val, spec.max_val)
+                k_reason = "Low drive (~12%) to tighten low end without mud"
+            elif k_lower in ("level", "volume", "output"):
+                val = _clamp_round(spec.min_val + 0.80 * span, spec.min_val, spec.max_val)
+                k_reason = "High output (~80%) to push amp input tight"
+            else:
+                val = _clamp_round(spec.min_val + 0.60 * span, spec.min_val, spec.max_val)
+                k_reason = "Mid/tone focus (~60%)"
+            knobs.append(
+                KnobSetting(
+                    name=spec.name,
+                    value=val,
+                    min_val=spec.min_val,
+                    max_val=spec.max_val,
+                    unit=spec.unit,
+                    reason=k_reason,
+                    source=source,
+                )
+            )
+        return knobs
 
     def translate(
         self,
@@ -306,7 +344,9 @@ class ToneTranslator:
 
         # 5. Map Blueprint FxIntents
         for fx_intent in blueprint.effects:
-            fx_spec, is_sub = self._find_fx_with_fallback(device, fx_intent.fx_type)
+            fx_spec, is_sub = self._find_fx_with_fallback(
+                device, fx_intent.fx_type, notes=fx_intent.notes
+            )
             if fx_spec is None or fx_spec.id in added_model_ids:
                 continue
             added_model_ids.add(fx_spec.id)
@@ -317,6 +357,20 @@ class ToneTranslator:
             )
             if fx_intent.notes:
                 reason += f" — {fx_intent.notes}"
+
+            if (
+                fx_intent.fx_type in (FxType.TUBESCREAMER, FxType.OVERDRIVE)
+                and fx_intent.role == "tighten_low_end"
+            ):
+                fx_knobs = self._build_tighten_boost_knobs(fx_spec, fx_intent.source)
+            else:
+                fx_knobs = self._scale_fx_knobs(
+                    fx_spec,
+                    fx_intent.intensity,
+                    fx_intent.source,
+                    f"Scaled for {fx_intent.intensity} {fx_intent.role}",
+                )
+
             blocks.append(
                 BlockPreset(
                     slot=fx_spec.slot,
@@ -325,12 +379,7 @@ class ToneTranslator:
                     based_on=fx_spec.based_on,
                     is_substitution=is_sub,
                     selection_reason=reason,
-                    knobs=self._scale_fx_knobs(
-                        fx_spec,
-                        fx_intent.intensity,
-                        fx_intent.source,
-                        f"Scaled for {fx_intent.intensity} {fx_intent.role}",
-                    ),
+                    knobs=fx_knobs,
                 )
             )
 
@@ -345,30 +394,6 @@ class ToneTranslator:
             if ts_list and ts_list[0].id not in added_model_ids:
                 ts = ts_list[0]
                 added_model_ids.add(ts.id)
-                ts_knobs = []
-                for spec in ts.knobs:
-                    k_lower = spec.name.lower()
-                    span = spec.max_val - spec.min_val
-                    if k_lower in ("drive", "gain"):
-                        val = _clamp_round(spec.min_val + 0.15 * span, spec.min_val, spec.max_val)
-                        k_reason = "Low drive (~15%) to tighten low end without mud"
-                    elif k_lower in ("level", "volume", "output"):
-                        val = _clamp_round(spec.min_val + 0.80 * span, spec.min_val, spec.max_val)
-                        k_reason = "High output (~80%) to push amp input tight"
-                    else:
-                        val = _clamp_round(spec.min_val + 0.60 * span, spec.min_val, spec.max_val)
-                        k_reason = "Mid/tone focus (~60%)"
-                    ts_knobs.append(
-                        KnobSetting(
-                            name=spec.name,
-                            value=val,
-                            min_val=spec.min_val,
-                            max_val=spec.max_val,
-                            unit=spec.unit,
-                            reason=k_reason,
-                            source="dsp",
-                        )
-                    )
                 blocks.append(
                     BlockPreset(
                         slot=ts.slot,
@@ -376,7 +401,7 @@ class ToneTranslator:
                         display_name=ts.display_name,
                         based_on=ts.based_on,
                         selection_reason=f"Added {ts.display_name} clean boost for tight pick attack (tightness={blueprint.tightness_score:.2f}).",
-                        knobs=ts_knobs,
+                        knobs=self._build_tighten_boost_knobs(ts, "dsp"),
                     )
                 )
 
@@ -402,55 +427,93 @@ class ToneTranslator:
                         )
                     )
 
-        # 8. Graphic EQ when target_eq_bands_db has strong bias (>= 0.45)
+        # 8. Graphic EQ when per-band dB adjustments vs neutral guitar cab exceed 1.5 dB
         eq = blueprint.eq_intent
-        if eq.target_eq_bands_db is not None and any(
-            abs(b) >= 0.45
-            for b in (eq.bass_bias, eq.low_mid_bias, eq.mid_bias, eq.high_mid_bias, eq.treble_bias)
-        ):
-            eq_list = self.registry.find_effects(device_id, fx_type=FxType.EQ_GRAPHIC)
-            if eq_list:
-                eq_spec = next(
-                    (e for e in eq_list if e.id in ("studio_eq", "guitar_eq")),
-                    eq_list[0],
-                )
-                if eq_spec.id not in added_model_ids:
-                    added_model_ids.add(eq_spec.id)
-                    strong_bands = ", ".join(
-                        f"{k}={v:+.1f}dB"
-                        for k, v in eq.target_eq_bands_db.items()
-                        if k != "sub_bass" and abs(v) >= 4.0
-                    ) or "target dB curve"
-                    blocks.append(
-                        BlockPreset(
-                            slot=eq_spec.slot,
-                            model_id=eq_spec.id,
-                            display_name=eq_spec.display_name,
-                            based_on=eq_spec.based_on,
-                            selection_reason=f"Added {eq_spec.display_name} for post-amp surgical shaping ({strong_bands}).",
-                            knobs=[
+        if eq.target_eq_bands_db is not None:
+            eq_db = eq.target_eq_bands_db
+            band_adjs = {
+                band: round(max(-4.0, min(4.0, eq_db.get(band, neutral) - neutral)), 1)
+                for band, neutral in NEUTRAL_GUITAR_CAB_DB.items()
+            }
+            slider_band_map = {
+                "100hz": "bass",
+                "125hz": "bass",
+                "200hz": "bass",
+                "250hz": "bass",
+                "400hz": "low_mid",
+                "500hz": "low_mid",
+                "800hz": "mid",
+                "1khz": "mid",
+                "1.6khz": "high_mid",
+                "2khz": "high_mid",
+                "3.2khz": "high_mid",
+                "4khz": "high_mid",
+                "6.4khz": "treble",
+                "8khz": "treble",
+            }
+            if any(abs(v) >= 1.5 for v in band_adjs.values()):
+                eq_list = self.registry.find_effects(device_id, fx_type=FxType.EQ_GRAPHIC)
+                if eq_list:
+                    eq_spec = next(
+                        (e for e in eq_list if e.id in ("studio_eq", "guitar_eq")),
+                        eq_list[0],
+                    )
+                    if eq_spec.id not in added_model_ids:
+                        eq_knobs: list[KnobSetting] = []
+                        has_significant_slider = False
+                        for spec in eq_spec.knobs:
+                            mapped_band = slider_band_map.get(spec.name.lower())
+                            if mapped_band is not None:
+                                adj = band_adjs[mapped_band]
+                                val = _clamp_round(adj, spec.min_val, spec.max_val)
+                                if abs(val) >= 1.5:
+                                    has_significant_slider = True
+                                k_reason = f"{mapped_band} delta vs neutral cab ({adj:+.1f} dB)"
+                            else:
+                                val = 0.0
+                                k_reason = "Sub/air extreme left flat"
+                            eq_knobs.append(
                                 KnobSetting(
                                     name=spec.name,
-                                    value=spec.default_val,
+                                    value=val,
                                     min_val=spec.min_val,
                                     max_val=spec.max_val,
                                     unit=spec.unit,
-                                    reason="Shape relative to target dB curve",
+                                    reason=k_reason,
                                     source="dsp",
                                 )
-                                for spec in eq_spec.knobs
-                            ],
-                        )
-                    )
+                            )
+                        if has_significant_slider:
+                            added_model_ids.add(eq_spec.id)
+                            strong_bands = ", ".join(
+                                f"{k}={v:+.1f}dB"
+                                for k, v in band_adjs.items()
+                                if abs(v) >= 1.5
+                            )
+                            blocks.append(
+                                BlockPreset(
+                                    slot=eq_spec.slot,
+                                    model_id=eq_spec.id,
+                                    display_name=eq_spec.display_name,
+                                    based_on=eq_spec.based_on,
+                                    selection_reason=f"Added {eq_spec.display_name} post-cab for surgical EQ shaping ({strong_bands}).",
+                                    knobs=eq_knobs,
+                                )
+                            )
 
-        # 9. Order signal chain according to device.signal_chain_slots
+        # 9. Order signal chain according to device.signal_chain_slots, placing EQ_GRAPHIC & DOUBLER post-CAB_IR
         slot_order = {slot: idx for idx, slot in enumerate(device.signal_chain_slots)}
+        post_cab_rank = float(slot_order.get("CAB_IR", 3)) + 0.5
+        post_cab_models = {"studio_eq", "guitar_eq", "bass_eq", "doubler"}
+
+        def _block_sort_key(pair: tuple[int, BlockPreset]) -> tuple[float, int]:
+            orig_idx, blk = pair
+            if blk.model_id in post_cab_models:
+                return (post_cab_rank, orig_idx)
+            return (float(slot_order.get(blk.slot, 99)), orig_idx)
+
         ordered_chain = [
-            b
-            for _, b in sorted(
-                enumerate(blocks),
-                key=lambda pair: (slot_order.get(pair[1].slot, 99), pair[0]),
-            )
+            b for _, b in sorted(enumerate(blocks), key=_block_sort_key)
         ]
 
         quirk_notes = [f"{q.code}: {q.adjustment_hint}" for q in device.quirks]

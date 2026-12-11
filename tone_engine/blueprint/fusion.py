@@ -16,9 +16,18 @@ _GAIN_STAGE_ORDER = {
     GainStage.HIGH_GAIN: 3,
 }
 
+NEUTRAL_GUITAR_CAB_DB: dict[str, float] = {
+    "bass": 3.0,
+    "low_mid": 4.0,
+    "mid": 3.5,
+    "high_mid": -1.0,
+    "treble": -14.0,
+}
 
-def _db_to_bias(db_val: float) -> float:
-    return round(max(-1.0, min(1.0, db_val / 10.0)), 3)
+
+def _db_to_bias(band: str, db_val: float) -> float:
+    neutral = NEUTRAL_GUITAR_CAB_DB.get(band, 0.0)
+    return round(max(-1.0, min(1.0, (db_val - neutral) / 8.0)), 3)
 
 
 def _merge_fx(
@@ -85,11 +94,11 @@ def fuse_blueprint_with_dsp(
         cab_brightness = "balanced"
 
     fused_eq = EQIntent(
-        bass_bias=_db_to_bias(eq_db.get("bass", 0.0)),
-        low_mid_bias=_db_to_bias(eq_db.get("low_mid", 0.0)),
-        mid_bias=_db_to_bias(eq_db.get("mid", 0.0)),
-        high_mid_bias=_db_to_bias(eq_db.get("high_mid", 0.0)),
-        treble_bias=_db_to_bias(eq_db.get("treble", 0.0)),
+        bass_bias=_db_to_bias("bass", eq_db.get("bass", NEUTRAL_GUITAR_CAB_DB["bass"])),
+        low_mid_bias=_db_to_bias("low_mid", eq_db.get("low_mid", NEUTRAL_GUITAR_CAB_DB["low_mid"])),
+        mid_bias=_db_to_bias("mid", eq_db.get("mid", NEUTRAL_GUITAR_CAB_DB["mid"])),
+        high_mid_bias=_db_to_bias("high_mid", eq_db.get("high_mid", NEUTRAL_GUITAR_CAB_DB["high_mid"])),
+        treble_bias=_db_to_bias("treble", eq_db.get("treble", NEUTRAL_GUITAR_CAB_DB["treble"])),
         target_eq_bands_db=dict(eq_db),
         cab_brightness=cab_brightness,
     )

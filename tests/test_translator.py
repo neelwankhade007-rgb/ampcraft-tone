@@ -135,3 +135,71 @@ def test_format_preset_produces_readable_sheet():
     assert "Why:" in output
     assert "Quirks & Tips:" in output
     assert "RAG vs DSP Conflicts:" in output
+
+
+def test_post_cab_ordering_studio_eq_sliders_ts_boost_and_hall_reverb():
+    from tone_engine.blueprint.fusion import NEUTRAL_GUITAR_CAB_DB
+
+    # Simulate a distorted guitar profile with -12.6 dB treble (normal cab rolloff)
+    # and +3.5 dB extra mid push vs neutral cab
+    target_eq_db = {
+        "sub_bass": -25.0,
+        "bass": NEUTRAL_GUITAR_CAB_DB["bass"] + 0.5,
+        "low_mid": NEUTRAL_GUITAR_CAB_DB["low_mid"] + 0.5,
+        "mid": NEUTRAL_GUITAR_CAB_DB["mid"] + 3.5,
+        "high_mid": NEUTRAL_GUITAR_CAB_DB["high_mid"] + 1.0,
+        "treble": -12.6,  # +1.4 dB vs neutral (-14.0 dB)
+        "air": -30.0,
+    }
+    treble_bias = round((target_eq_db["treble"] - NEUTRAL_GUITAR_CAB_DB["treble"]) / 8.0, 3)
+    mid_bias = round((target_eq_db["mid"] - NEUTRAL_GUITAR_CAB_DB["mid"]) / 8.0, 3)
+
+    bp = SongToneBlueprint(
+        song_title="Calibration Check",
+        artist="Test",
+        amp_families=[AmpFamily.MESA_RECTIFIER],
+        cab_types=[CabType.CAB_4X12_V30],
+        gain_stage=GainStage.HIGH_GAIN,
+        gain_score=0.80,
+        tightness_score=0.70,
+        stereo_width="wide_stereo",
+        eq_intent=EQIntent(
+            mid_bias=mid_bias,
+            treble_bias=treble_bias,
+            target_eq_bands_db=target_eq_db,
+            cab_brightness="balanced",
+        ),
+        effects=[
+            FxIntent(fx_type=FxType.TUBESCREAMER, role="tighten_low_end", intensity="subtle", source="rag"),
+            FxIntent(fx_type=FxType.REVERB_HALL, role="ambience", intensity="moderate", source="dsp"),
+        ],
+    )
+
+    preset = ToneTranslator().translate(bp, device_id="tonelib_gfx")
+    ids = [b.model_id for b in preset.signal_chain]
+
+    # 1. Studio EQ and Doubler must appear AFTER CAB_IR
+    cab_idx = next(i for i, b in enumerate(preset.signal_chain) if b.slot == "CAB_IR")
+    assert "studio_eq" in ids and "doubler" in ids
+    assert ids.index("studio_eq") > cab_idx
+    assert ids.index("doubler") > cab_idx
+
+    # 2. T-Scream tighten_low_end recipe: Drive <= 2.0, Level >= 7.0
+    ts_block = next(b for b in preset.signal_chain if b.model_id == "t_scream")
+    ts_knobs = {k.name: k.value for k in ts_block.knobs}
+    assert ts_knobs["Drive"] <= 2.0
+    assert ts_knobs["Level"] >= 7.0
+
+    # 3. Studio EQ 1kHz slider reflects +3.5 dB mid boost (non-zero)
+    eq_block = next(b for b in preset.signal_chain if b.model_id == "studio_eq")
+    eq_knobs = {k.name: k.value for k in eq_block.knobs}
+    assert eq_knobs["1kHz"] == 3.5
+
+    # 4. Natural -12.6 dB cab rolloff does NOT crush amp Treble below 4.5
+    amp_block = next(b for b in preset.signal_chain if b.slot == "AMP")
+    amp_knobs = {k.name: k.value for k in amp_block.knobs}
+    assert amp_knobs["Treble"] >= 4.5
+
+    # 5. Standard Hall reverb preferred over Canyon/Arena
+    rvb_block = next(b for b in preset.signal_chain if b.slot == "REVERB")
+    assert rvb_block.model_id in ("hd_hall_rvb", "hall_rvb")
